@@ -1,0 +1,227 @@
+\documentclass{article}
+\usepackage[letterpaper, margin=1in]{geometry}
+\usepackage{amssymb, amsmath, amsthm, amsfonts}
+\usepackage{pgfplots, xcolor}
+\usepackage{comment}
+\pdfpagewidth=\paperwidth
+\pdfpageheight=\paperheight
+
+\begin{document}
+
+\section{Introduction}
+
+A popular math-based game is to take a given collection of numbers and
+try to produce an arithmetic expression out of them that evaluates to a
+certain `target' number. This style of game may have been popularized
+through a playing-card variant in which the object is to make the number
+24 from a four-card draw. Endless variants exist, such as constructing
+an expression that evaluates to 10 from four decimal digits 0--9. I was
+introduced to this game myself by a friend who would play it with four
+decimal digits and the `target' number 21.
+
+\[
+\begin{array}{rrrrrr}
+    2 & 5 & 6 & 7 & \rightarrow & (6 - 5 + 2) \times 7 = 21 \\
+    1 & 3 & 3 & 8 & \rightarrow & 8 \times 3 - 3 \times 1 = 21 \\
+    1 & 4 & 5 & 8 & \rightarrow & 5 \times (8 - 4) + 1 = 21 \\
+\end{array}
+\]
+
+\subsection{Formalizing}
+
+In general, this family of games has three parameters: the arithmetic
+expressions, the collection of numbers, and the target number.
+
+Each round, the collection of numbers, really the puzzle setup, will be
+chosen at random, but there will necessarily be constraints to how these
+are chosen. Often it is restricted to whole numbers, but in principle it
+could be extended to, say, rational numbers. The numbers in this
+collection may be taken from a certain range, like 0--9 or 1--20 or
+similar. The collection may allow repeated values or it may be
+constrained to be a set. Right now we will call these numbers the
+\textbf{source numbers}, and we will consider them to be a general
+collection of non-negative whole numbers, no restrictions on repetition.
+
+% TODO: mention Countdown. it has a funny setup for everything, and
+% we're ripping off its standard arithmetic expressions.
+% 'Countdown-style expressions'. BUT WE'RE NOT! we require usage.
+
+\subsubsection{Standard Arithmetic Expressions}
+
+We must define what is allowed under `arithmetic expressions.' Apart
+from the four basic arithmetic operations, a game might include
+exponentiation, factorials, logarithms, roots and others. In addition,
+one could restrict what operation results are allowed, like whether or
+not it's allowed to divide numbers that aren't divisible by each other,
+or in general to have non-integer or negative results from an operation.
+Furthermore, a game might require source numbers be strung in a certain
+order in the expression, or restrict the use of bracketing. Finally,
+some games might require each source value be used exactly one time in
+the expression, while some may leave using any value as an option, and
+some may even allow `reuse'.
+
+For our purposes, we will define a \textbf{standard arithmetic
+expression}. We allow only the four basic operations, require operation
+results be non-negative whole numbers (just like our source numbers
+themselves), and mandate each source value be used exactly once. The
+actual structure of the expression is unrestricted, with arbitrary value
+order and bracketing. \\
+
+Any standard arithmetic expression has an order of operations, and so
+will have a final operation, which we will say acts on operands $P$ and
+$Q$. So an expression is necessarily one of the following: $P + Q$, $P -
+Q$, $P \times Q$, or $P \div Q$. These operands $P$ and $Q$ are actually
+themselves expressions, made up from pieces of the source collection.
+Since we require each source value be used exactly once, we can say
+these pieces are complementary: each source value must be in exactly one
+of them.
+
+\begin{align*}
+    \text{Source: } \{a, b, c, d\} \\ \\
+    \underbrace{a - b}_P - \underbrace{c \times d}_Q
+        & \rightarrow P - Q \\
+    \underbrace{a}_P + \underbrace{(b \div c) \times d}_Q
+        & \rightarrow P + Q \\
+    \underbrace{(a + b + c)}_P \div \underbrace{d}_Q
+        & \rightarrow P \div Q
+\end{align*}
+
+\subsubsection{Solvability}
+
+For almost any given game configuration, there will be puzzles that are
+unsolvable, certain source collections that cannot make the target
+number. Some choices of the game parameters may make this more likely.
+For example, we'll take source collections to be four numbers 0--9,
+without restriction on repetition. If we want to design our game to
+minimize the chance of an unsolvable puzzle coming up, we should pick
+the target number that maximizes the total count of possible source
+collections that can write a standard arithmetic expression evaluating
+to that target number.
+
+With our choice of source collections, we have a total of $\binom{10 + 4
+- 1}{4} = 715$ different possible puzzles. For each of these, we can
+exhaustively write down arithmetic expressions: since we're requiring
+each value be used exactly once, and there are no unary operations
+allowed, there are finitely many expressions. We can therefore look at
+which puzzles---and how many of them---are solvable for a given target
+number. \\
+
+\begin{tikzpicture}
+\begin{axis}[ybar, width=0.6\textwidth, ymin=450,
+    bar width=0.03\textwidth,
+    xlabel={Target Number}, ylabel={Solvable Puzzles (out of 715)}]
+\addplot[fill=violet!40] coordinates {
+    (0, 705) (1, 654) (2, 655) (3, 613) (4, 606) (5, 600)
+    (6, 615) (7, 596) (8, 598) (9, 584) (10, 548)
+};
+\end{axis}
+\end{tikzpicture}
+
+The target of zero is the most often solvable here, with 705 out of 715
+possible puzzles being solvable for zero. The next most-solvable targets
+are $2$, $1$, and then $6$, with between 655 and 615 puzzles solvable
+for those. In general the trend is that targets further from zero are
+less likely to be solvable, with small inconsistencies, possibly to do
+with the factorizations of numbers ($2$ has more factors than $1$, and
+$6$ has more distinct factors than other numbers below it).
+
+\subsubsection{The Zero Target}
+
+What does it mean to write a zero-evaluating expression from a given
+source collection? We previously reasoned an expression is ultimately
+one of $P + Q$, $P - Q$, $P \times Q$, or $P \div Q$, for some
+expressions $P$ and $Q$. For the multiplicative and divisive cases,
+without loss of generality, we can say they each mean $P = 0$. Additive
+or subtractive each respectively mean $P = -Q$ or $P = Q$. We will later
+see that considering negative operation results doesn't affect
+solvability for non-negative targets.
+
+We can notice that this $P = 0$ case means that $Q$ can be any
+expression, made from any numbers, and our overall expression will still
+be zero. But $P$ is only made of a piece of the source collection. This
+means that if we can make a zero-evaluating expression using only some
+of the source values, we can definitely make a zero-evaluating
+expression using all values. We can make zero with some of the values,
+then multiply on whatever values remain, retaining zero as the product,
+and thus the final expression value.
+
+In effect, this requirement of using each value exactly once has no
+impact on solvability, and this is unique to the zero-target case. If
+our target number were a general $T \neq 0$, and $P = T$, then we can't
+guarantee that any of $P + Q$, $P - Q$, $P \times Q$ or $P \div Q$ are
+$T$ without some condition on $Q$.
+
+One other thing we may notice is that any source that has a repeated
+value will be easily solvable for the zero target. This is because the
+repeated value can simply be subtracted from itself, already giving zero
+from some of the source values. If a source collection is unsolvable for
+the zero target, it can be considered a set.
+
+\subsection{Nullifiability}
+
+What are the ten puzzles for whom a target of zero is unsolvable? It
+seems like this is an uncommon property for our four-digit source
+collections to have, if only 10 out of 715 cannot write a
+zero-evaluating expression. These are examples of what we will call
+\textbf{innullifiable} sets, called such because they are impossible to
+make zero from. This is in contrast to all other collections, able to
+write a zero-evaluating expression, which we will call
+\textbf{nullifiable}. \\
+
+\[
+\begin{array}{rrrrrr}
+    1 & 2 & 4 & 6 & \rightarrow & (6 - 4 - 2) \times 1 = 0 \\
+    3 & 5 & 6 & 7 & \rightarrow & (7 - 5) - (6 \div 3) = 0 \\
+    1 & 2 & 5 & 8 & \rightarrow & (8 - 5) - 1 - 2 = 0 \\
+    2 & 2 & 7 & 9 & \rightarrow & (2 - 2) \times 7 \times 9 = 0 \\
+    1 & 5 & 7 & 9 & \rightarrow & \textit{innullifiable} \\
+\end{array}
+\]
+
+In this paper, we investigate these innullifiable sets, which we believe
+to be uncommon. We want to find and count them for not just the
+four-number case, but with more numbers, and with not just digits 0--9,
+but larger values. We will take a very precise look at what it means to
+be a zero-evaluating arithmetic expression, and whether they're as
+common as this game example suggests.
+
+A lot of our time will actually be spent on figuring out what exactly
+arithmetic expressions \textit{are}, and how to enumerate them. They
+have complex structure to them, so it's not completely obvious how we
+would list them off if we wanted to test a set's nullifiability.
+Unpacking this will let us develop the tools to tackle this problem.
+
+\subsection{Related Work}
+
+Erd\H{o}s posed a problem about sets being \textbf{subset-sum distinct}.
+A set $S$ is subset-sum distinct if two arbitrary subsets $S_A, S_B
+\subseteq S$ are equal in their sum only if $S_A = S_B$. This is to say
+that if $S_A = \{a_1, a_2, \dotsc, a_n\}$ and $S_B = \{b_1, b_2, \dotsc,
+b_m\}$, then
+\[
+    a_1 + a_2 + \dotsb + a_n \neq b_1 + b_2 + \dotsb + b_m
+\]
+or, more suggestively,
+\[
+    a_1 + a_2 + \dotsb + a_n - b_1 - b_2 - \dotsb - b_m \neq 0
+\]
+
+We can see that a set being subset-sum distinct means that its values
+can't be added and subtracted to get zero. We can link this property of
+being subset-sum distinct to the solvability of an arithmetic game, one
+where the allowed operations are exclusively addition and subtraction,
+with source number usage optional, and the target zero. This is a
+special case of our own nullifiability game, in which we allow all four
+basic operations. If a given set is innullifiable, then it will surely
+be subset-sum distinct.
+
+% TODO: give examples. what is this bound you mention? man, lit review!!
+The actual problem Erd\H{o}s posed was to prove a conjecture about a
+lower-bound on the greatest element (maximum) of subset-sum distinct
+sets of given cardinality. Over the years, various people have pushed
+the low-bound as high as possible. It would make sense that a low-bound
+for subset-sum distinct set maxima would apply for innullifiable sets,
+and we will investigate low-bounds for innullifiable set maxima
+ourselves.
+
+\end{document}

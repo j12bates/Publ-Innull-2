@@ -1,0 +1,37 @@
+\documentclass{article}
+\usepackage[letterpaper, margin=1in]{geometry}
+\usepackage{amssymb, amsmath, amsthm, amsfonts}
+\usepackage{enumerate, mdframed, comment}
+\usepackage{pgfplots, xcolor, xintexpr}
+\usepackage{subfiles}
+\pdfpagewidth=\paperwidth
+\pdfpageheight=\paperheight
+
+\newtheorem{lem}{Lemma}[section]
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{cor}{Corollary}[thm]
+
+\theoremstyle{definition}
+\newtheorem{defn}{Definition}
+\newmdtheoremenv{alg}{Algorithm}
+\newtheorem{step}{Step}
+
+\theoremstyle{remark}
+\newtheorem{rem}{Remark}
+\newtheorem{inv}{Invariant}
+\newtheorem{stat}{State}
+
+\title{Innullifiable and Precarious Sets: Zero-Evaluating Arithmetic
+Expressions}
+\author{Jacob Bates}
+
+\begin{document}
+
+\maketitle
+\subfile{introduction}
+\subfile{definitions}
+\subfile{bisectability}
+\subfile{algorithm}
+\subfile{results}
+
+\end{document}

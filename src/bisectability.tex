@@ -1,0 +1,1292 @@
+\documentclass{article}
+\usepackage[letterpaper, margin=1in]{geometry}
+\usepackage{amssymb, amsmath, amsthm, amsfonts}
+\usepackage{enumerate, mdframed, comment}
+\pdfpagewidth=\paperwidth
+\pdfpageheight=\paperheight
+
+\newtheorem{lem}{Lemma}[section]
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{cor}{Corollary}[thm]
+
+\theoremstyle{definition}
+\newtheorem{defn}{Definition}
+\newmdtheoremenv{alg}{Algorithm}
+
+\begin{document}
+\setcounter{section}{2}
+
+\section{Testing Bisectability}
+
+We've seen that the property of nullifiability is rooted in
+bisectability. If we want to be able to ascertain the nullifiability of
+a set, it would suffice to develop a test for bisectability. In this
+section, we develop such a test to determine whether an mset $S : |S| =
+n$ is bisectable or not.
+
+\subsection{Contractions}
+
+If we were to set out with the task of listing all the possible ways to
+structure an arithmetic expression, and then plug in all possible
+permutations of elements of our set $S$, we would confuse ourselves with
+notation very much. We would go insane. We want a scheme for generating
+arithmetic expressions that is friendly for computation. For this
+reason, we introduce the idea of \textbf{contractions}, a way of
+partially constructing arithmetic expressions that leaves everything in
+the form of a set, and which we will show is easy to reason about with
+regards to enumerating expressions.
+
+\begin{defn}
+    An mset $S' : |S'| = n - k,\ 0 \le k < n$ is a
+    $\mathbf{k}$\textbf{-order contraction} of mset $S$ if for all $a_i
+    \in S'$, there exists an $S_i$ with $a_i \in X[S_i]$, such that
+    overall $S = S_1 + S_2 + \dotsb + S_{n - k}$.
+\end{defn}
+
+This is effectively to say that each element of the contraction $S'$ has
+its own collection of operands from the original mset $S$, unique in the
+sense that altogether, all values are being used as many times as their
+multiplicities (hence the sum being $S$ itself). These operands are
+simply the original set numbers that come together with arithmetic
+operations to construct the contraction element.
+
+% TODO: diagram of a set and an example contraction of it
+
+We can think of contractions as partially constructing expressions.
+We're not going all the way to a single, final result, but we're using
+operands from the original set to produce intermediate results. A
+general $k$-order contraction of $S$ has $n - k$ elements.
+
+\begin{lem}
+    The set $\{T\}$ is an $(n - 1)$-order contraction of $S$ if and only
+    if $T \in X[S]$.
+    \label{lem:singContr}
+\end{lem}
+\begin{proof}
+    To say $\{T\}$ is an $(n - 1)$-order contraction of $S$ is to say
+    that there exists a set $S_1$ such that $T \in X[S_1]$ and $S =
+    S_1$, which is to say that $T \in X[S]$.
+\end{proof}
+\begin{cor}
+    $S$ is nullifiable if and only if $\{0\}$ is an $(n - 1)$-order
+    contraction of $S$.
+    \label{cor:nullifSingContr}
+\end{cor}
+\begin{proof}
+    The definition of nullifiability is that $0 \in X[S]$. By Lemma
+    \ref{lem:singContr}, this is to say that the set $\{0\}$ is an $(n
+    - 1)$-order contraction of $S$.
+\end{proof}
+
+If we can reframe nullifiability from terms of expressions to terms of
+contractions, perhaps we can do the same for bisectability:
+
+\begin{lem}
+    $S$ is bisectable if and only if there exists an mset $S' = \{T,
+    T\}$ that is an $(n - 2)$-order contraction of $S$.
+    \label{lem:bisectContr}
+\end{lem}
+\begin{proof}
+    A bisectable set $S$ is one who can be broken down into $S = S_A +
+    S_B$ such that there exists some value $T$ where $T \in X[S_A]$ and
+    $T \in X[S_B]$. This is the definition of bisectability, but notice
+    that this is also the definition for the mset $S' = \{T, T\}$ being
+    an $(n - 2)$-order contraction of $S$, as we will necessarily have
+    $a_1 = a_2 = T$ and can let $S_1 = S_A$ and $S_2 = S_B$, and we will
+    have $S' = \{a_1, a_2\}$, $a_1 \in X[S_1]$, $a_2 \in X[S_2]$, and $S
+    = S_1 + S_2$.
+\end{proof}
+
+% TODO: diagram of a bisectable set and its bisection as a contraction
+
+If we are able to computationally generate all $(n - 2)$-order
+contractions of a set, then we can test its bisectability this way.
+
+\subsection{Generating Contractions}
+
+Now we will look at what it means to take a contraction, how we might
+generate them computationally.
+
+\subsubsection{Basic Properties}
+
+First we consider some basic properties of contractions.
+
+\begin{lem}
+    If $S_A'$ is a $k_1$-order contraction of $S_A$, and $S_B'$ is a
+    $k_2$-order contraction of $S_B$, then $S_A' + S_B'$ is a $(k_1 +
+    k_2)$-order contraction of $S_A + S_B$.
+    \label{lem:linearity}
+\end{lem}
+\begin{proof}
+    Assuming the premise, we know that for each $a_i \in S_A'$ there
+    exists an mset $S_{Ai}$ with $a_i \in X[S_{Ai}]$, and for each $b_i
+    \in S_B'$ there exists an mset $S_{Bi}$ with $b_i \in X[S_{Bi}]$,
+    such that overall $S_A$ is the sum of all $S_{Ai}$ and $S_B$ is the
+    sum of all $S_{Bi}$.
+
+    Consider the set $S' = S_A' + S_B'$. We already have an association
+    between each $c_i \in S'$ and some set which we will now call $S_i$,
+    where $c_i \in X[S_i]$. We know the sum of all our $S_i$ will form
+    the set $S = S_A + S_B$, and so we can conclude $S'$ is a
+    contraction of $S$.
+
+    We know $S_A'$ has $k_1$ fewer elements than $S_A$, and $S_B'$ has
+    $k_2$ fewer than $S_B$, so $S'$ has $k_1 + k_2$ fewer than $S$, and
+    is thus a contraction of order $k_1 + k_2$.
+\end{proof}
+
+\begin{lem}
+    Given that $S'$ is a $k$-order contraction of $S$, any $S_A'
+    \subseteq S'$ is a $k_1$-order contraction of some $S_A \subseteq
+    S$ for some $k_1 \le k$.
+    \label{lem:subset}
+\end{lem}
+\begin{proof}
+    We know that for each $a_i \in S'$ there exists an $S_i$ with $a_i
+    \in X[S_i]$ such that $S_1 + S_2 + \dotsb + S_{n - k} = S$.
+
+    We can arbitrarily let these values $a_i$ be ordered so that our
+    choice of $S_A'$ can be expressed as $\{a_1, a_2, \dotsc, a_m\}$
+    with $m = |S_A'| \le n - k$. Then let $S_A = S_1 + S_2 + \dotsb +
+    S_m$. Clearly $S_A \subseteq S$, and also $S_A'$ is a contraction of
+    $S_A$.
+
+    We know that $S_A'$ has $n - k - m$ fewer values than $S'$. But we
+    also know that all $S_i$ are nonempty, and so the remaining subsets
+    $S_{m + 1}$ through $S_{n - k}$ together have at least $n - k - m$
+    values, meaning $S_A$ has at least $n - k - m$ fewer values than
+    $S$. $S'$ has $k$ fewer values than $S$, so $S_A'$ must have $k_1$
+    fewer values than $S_A$, with $k_1 \le k$. Thus we say it is a
+    $k_1$-order contraction.
+\end{proof}
+
+\subsubsection{First-Order Contractions}
+
+\begin{lem}
+    $S'$ is a first-order contraction of $S$ if and only if there exists
+    an mset $S_T$ such that $S = S_T + \{a, b\}$, and $S' = S_T + \{c\}$
+    where $c \in X[\{a, b\}]$. \label{lem:1ord}
+\end{lem}
+\begin{proof}
+    First we will assume the premise that $S'$ is a first-order
+    contraction of $S$.
+
+    From the definition of a first-order contraction, we know that for
+    every element $a_i \in S'$ there exists an mset $S_i$ with $a_i \in
+    X[S_i]$ such that $S = S_1 + S_2 + \dotsb + S_{n - 1}$. Note that
+    there are a total of $n$ elements in $S$ and $n - 1$ in $S'$.
+
+    If any $S_i$ were empty, there would be no valid value for $a_i$,
+    since $X[\emptyset] = \emptyset$, so all $S_i$ must be nonempty.
+    There are $n - 1$ of these $S_i$, and a total of $n$ elements they
+    hold, so it is clear that all but one of these $S_i$ are singleton
+    sets, with the spare one being a two-element mset, which we will
+    designate $S_{i^*}$. It has a corresponding element $a_{i^*} \in
+    X[S_{i^*}]$.
+
+    For all $i \neq i^*$, since $S_i$ is a singleton, we have that
+    $X[S_i] = S_i$, so since $a_i \in X[S_i]$, it must be that $S_i =
+    \{a_i\}$. We will let $S_T = S_1 + S_2 + \dotsb + S_{i^* - 1} +
+    S_{i^* + 1} + \dotsb + S_{n - 1} = \{a_1, a_2, \dotsc, a_{i^* - 1},
+    a_{i^* + 1}, \dotsc, a_{n - 1}\}$, so that now $S = S_1 + S_2 +
+    \dotsb + S_{n - 1} = S_T + S_{i^*}$, and $S' = \{a_1, a_2, \dotsc,
+    a_{n - 1}\} = S_T + \{a_{i^*}\}$.
+
+    Finally, to make things absolutely clear, we can arbitrarily let
+    $S_{i^*} = \{a, b\}$ and let $a_{i^*} = c$. So we have $S = S_T +
+    \{a, b\}$ and $S' = S_T + \{c\}$ with $c \in X[\{a, b\}]$. \\
+
+    Now for the other direction, we assume that $S_T$ exists such that
+    $S = S_T + \{a, b\}$ and $S' = S_T + \{c\}$ with $c \in X[\{a,
+    b\}]$. We can say that $S_T$ is a zero-order contraction of $S_T$,
+    and that $\{c\}$ is a first-order contraction of $\{a, b\}$. By
+    Lemma \ref{lem:linearity}, therefore, we can say that the overall
+    $S'$ is a first-order contraction of $S$.
+\end{proof}
+
+We can see that taking a first-order contraction is to perform exactly
+one operation between two set values, leaving everything else unchanged.
+This is a computational process that can easily be implemented: loop
+over pairs of values as operands, and for each, loop over valid
+operations on those operands.
+
+\begin{alg}
+    To generate all first-order contractions of $S = \{a_1, a_2, \dotsc,
+    a_n\}$: \label{alg:1ord} \\
+
+    For each pair of indices $i, j$ (integers subject to $1 \le i < j
+    \le n$), compute $X[\{a_i, a_j\}]$ (either three or four numbers),
+    and for each $a_k$ therein, produce the contraction $S'_{ijk} = S -
+    \{a_i, a_j\} + \{a_k\}$.
+\end{alg}
+
+This lets us reason about how many first-order contractions of $S$ there
+are. There likely will be a couple repetitions in our enumeration, but
+there is no feasible way to discard them in our count, so we will
+include every step the above process takes.
+
+Sometimes the lesser number of a pair divides the greater, and in this
+case a division operation is valid. In all cases though we have three
+valid operations: addition, multiplication, and subtraction. We will
+assume a uniform probability $\alpha$ of a valid division, and say on
+average there are $3 + \alpha$ valid operations on a pair.
+
+There are $\binom{n}{2} = \frac{1}{2} n\, (n - 1)$ choices of the
+pair to operate on, and for each, $3 + \alpha$ operations to choose
+from. We can say that the average number of first-order contractions of
+a length-$n$ mset is given by:
+\begin{equation}
+    R_n = \frac{3 + \alpha}{2} n\, (n - 1),\ n > 1
+\end{equation}
+which can be expressed recursively as
+\begin{equation}
+    R_{n + 1} = \frac{n + 1}{n - 1} R_n,\ n > 1
+    \label{eq:contrCount}
+\end{equation}
+and since $\frac{n + 1}{n - 1} > 1$, we can say that $R_{n}$ increases
+with $n$. We can also note that $R_n > 1$ for any valid $n$.
+
+\subsubsection{Higher-Order Contractions}
+
+We can think of the act of taking a first-order contraction as
+representing the first arithmetic operation between two operands, the
+lowest-level on the tree of operations. And now, the elements of that
+contraction are the operands it would be valid to operate on next: we
+can't use the original two values we just used, but we can use the
+unused values or the operation result. This suggests that taking further
+first-order contractions of a contraction is related to partially
+constructing an expression, similar to how contractions naturally are.
+
+\begin{thm}
+    An mset $S'$ is a $k$-order contraction of $S$, $k \ge 1$, if and
+    only if there exists an mset $S^*$ that is a $(k - 1)$-order
+    contraction of $S$ such that $S'$ is a first-order contraction of
+    $S^*$. \label{thm:kord}
+\end{thm}
+\begin{proof}
+    We consider the statement that there exists an mset $S^*$ that is a
+    $(k - 1)$-order contraction of $S$ and that has $S'$ as a
+    first-order contraction. We will first reform it into an equivalent
+    statement that is easier to work towards and from.
+
+    Lemma \ref{lem:1ord} provides that $S'$ being a first-order
+    contraction of $S^*$ means the same as there existing an mset $S_T$
+    such that $S^* = S_T + \{a, b\}$ and $S' = S_T + \{c\}$ with $c \in
+    X[\{a, b\}]$.
+
+    Per our definition of contraction, we can say that $S^*$ being a $(k
+    - 1)$-order contraction of $S$ is the same as saying that for all
+    $d_i \in S^*$, there exists an $S_i$ with $d_i \in X[S_i]$ such that
+    collectively $S = S_1 + S_2 + \dotsb + S_{n - k + 1}$.
+
+    We want an $S^*$ of the form $S_T + \{a, b\}$, and we have
+    additional conditions on the values $a, b$. So we will split our
+    `for all' statement into one dealing with all values in $S_T$, and
+    create separate cases with sets $S^a$ and $S^b$ for dealing with $a$
+    and $b$. We can consider the collective statement to be among all
+    cases.
+
+    We can now say that a satisfactory $S^*$ existing is the same as
+    saying that there exists the mset $S_T$ and values $a, b$ subject to
+    the following conditions:
+
+    \begin{enumerate}[(i)]
+        \item \label{cond:1} For all $d_i \in S_T$, there exists an
+            $S_i$ such that $d_i \in X[S_i]$.
+        \item \label{cond:2} There exist msets $S^a, S^b$ such that $a
+            \in X[S^a]$ and $b \in X[S^b]$.
+        \item \label{cond:3} All together, $S = S^a + S^b + S_1 + S_2 +
+            \dotsb + S_{n - k - 1}$.
+        \item \label{cond:4} $S' = S_T + \{c\}$, with $c \in X[\{a,
+            b\}]$.
+    \end{enumerate}
+
+    Now, to prove one direction of the bidirectional statement of the
+    theorem, we assume that the components of $S^*$ exist subject to the
+    above conditions.
+
+    Let $S^c = S^a + S^b$. Since $a \in X[S^a]$ and $b \in X[S^b]$, from
+    \eqref{eq:xany} we know that whatever $c$ we have from $X[\{a, b\}]$
+    satisfies $c \in X[S^c]$. Besides $c$, the only elements of $S'$ are
+    all $d_i \in S_T$, and for each we already know there exists an
+    $S_i$ such that $d_i \in X[S_i]$, where $S = S^c + S_1 + S_2 +
+    \dotsb + S_{n - k - 1}$.
+
+    This means that $S'$ is a $k$-order contraction of $S$, completing
+    the proof of the first direction. \\
+
+    Now we assume that $S'$ is a $k$-order contraction of $S$, with $k
+    \ge 1$.
+
+    Per the definition of contraction, this means that for all $c_i \in
+    S'$, there exists an $S'_i$ with $c_i \in X[S_i]$ such that $S =
+    S'_1 + S'_2 + \dotsb + S'_{n - k}$. We have chosen the $S'_i$
+    notation over $S_i$ purely to avoid renumbering later.
+
+    Since $k \ge 1$, there are more values in $S$ then there are sets
+    $S_i$, so there must exist some $i^*$ such that $|S_{i^*}| \ge 2$.
+    We will choose an $i^*$ and then let $c = c_{i^*}$ and $S^c = 
+    S'_{i^*}$.
+
+    All the other values in $S'$ we didn't choose, those $c_i$ for whom
+    $i \neq i^*$, we will place in an mset $S_T$, meaning $S' = S_T +
+    \{c\}$. We can now say for every $d_i \in S_T$, equal to some $c_j$,
+    there exists an $S_i \subseteq S$, namely $S'_j$, such that $d_i \in
+    X[S_i]$. This fulfils condition \eqref{cond:1}.
+
+    Since $|S^c| > 1$ and $c \in X[S^c]$, by \eqref{eq:xany} there must
+    exist msets $S^a, S^b$ with expression values $a \in X[S^a], b \in
+    X[S^b]$ such that $c \in X[\{a, b\}]$ and $S^c = S^a + S^b$. This
+    fulfils condition \eqref{cond:2} and provides the final piece for
+    condition \eqref{cond:4}.
+
+    Finally, note that $S = S'_1 + S'_2 + \dotsb + S'_{n - k} = S^c +
+    S_1 + S_2 + \dotsb S_{n - k - 1}$. This fulfils condition
+    \eqref{cond:3}.
+
+    We've satisfied all conditions of the existence of $S^*$, completing
+    the proof of the second direction.
+\end{proof}
+
+We have a process to computationally generate all first-order
+contractions of any set $S$. So for us, the above result means that if
+we have all first-order contractions of $S$, then exhaustively
+generating first-order contractions of all of them will give us
+precisely all the second-order contractions of $S$. After all, a set is
+a second-order contraction if and only if it's a first-order contraction
+of a first-order contraction of $S$. But if now we have all second-order
+contractions of $S$, clearly we can use them to generate all third-order
+contractions of $S$.
+
+\begin{alg}
+    To generate all $k$-order contractions of $S = \{a_1, a_2, \dotsc,
+    a_n\}$, $0 \le k < n$: \\
+
+    We consider an iterative approach. Let $C^0 = \{S\}$. We will
+    iterate on a variable $i$, starting from $i = 0$ and incrementing up
+    to $i = n - 1$. Given some $i$, we do the following: for all $S^*
+    \in C^i$, apply Algorithm \ref{alg:1ord} on $S^*$ and place all the
+    resulting sets in $C^{i + 1}$. Once this iterative process is
+    finished, we will have $C^k$, the set of all $k$-order contractions.
+    \label{alg:kord-iter}
+\end{alg}
+
+% TODO: diagrams or something to demonstrate this better
+
+Notice the iteration described above requires keeping track of many sets
+between iteration steps. This could be hugely memory-intensive. But we
+can also consider doing this recursively, dealing with much fewer sets
+at one time.
+
+\begin{alg}
+    To generate all $k$-order contractions of $S = \{a_1, a_2, \dotsc,
+    a_n\}$, $0 \le k < n$: \\
+
+    We consider a recursive approach. We will begin with the set $S$ as
+    input. The recursive step will be this: apply Algorithm
+    \ref{alg:1ord} to our input, and one at a time, for each result we
+    collect, feed it back into this recursive process. The base case
+    will be when the input is of length $n - k$, indicating it's been
+    contracted $k$ times. This set is to be output as one of our
+    $k$-order contractions.
+    \label{alg:kord-recur}
+\end{alg}
+
+We can now also reason about how many $k$-order contractions of $S$
+there are. There are $R_n$ first-order contractions of $S$, and $R_{n -
+1}$ first-order contractions for each of those, so there are $R_n R_{n -
+1}$ second-order contractions of $S$ in total. There will still be
+repetitions, and we again cannot feasibly ignore them in our count, so
+we will not try to do so (a recursive algorithm wouldn't be able to
+ignore repetitions anyways since it doesn't save sets). We can carry out
+this multiplication $k$ times to obtain the number of $k$-order
+contractions of $S$, which in general is given by:
+\begin{equation}
+    N_{n,k} = R_n R_{n - 1} \dotsb R_{n - (k - 1)},\ 0 \le k < n
+    \label{eq:kordContr}
+\end{equation}
+which can similarly be expressed recursively as
+\begin{equation}
+    N_{n,k + 1} = R_{n - k} N_{n,k},\ 0 \le k < n - 1
+    \label{eq:recinc}
+\end{equation}
+and since $R_{n - k} > 1$, we can deduce that $N_{n,k}$ increases with
+$k$.
+
+We can alternatively express contraction counts in terms of their
+length. Since $(n - b)$-order contractions of a set of length $n$ are in
+general length $b$, then we can say $N_{n,n - b}$ refers to the count of
+contractions of length $b$. We can write a similar recurrence relation
+to the above that uses this form:
+\begin{equation}
+    N_{n,n - (b + 1)} = \frac{1}{R_{b + 1}} N_{n,n - b},\ b \ge 1
+    \label{eq:recdec}
+\end{equation}
+and we can also write it in one more factored form:
+\begin{equation}
+    N_{n,n - b} = N_{n,n - k} N_{k,k - b},\ 1 \le b \le k < n - 1
+    \label{eq:factdec}
+\end{equation}
+which essentially counts contractions of a length $k$, and for each one
+counts contractions from there to length $b$. \\
+
+Looking back at what we've shown, we can see that multiple-order
+contractions always exist in relation to other contractions of smaller
+orders. We're able to enumerate all $k$-order contractions of $S$ by
+enumerating all the orders up to $k$ in turn. A $k$-order contraction
+always comes from a $(k - 1)$-order contraction, which in turn comes
+from a $(k - 2)$-order contraction, and so on.
+
+% TODO: diagram of chain of contractions
+
+But the relation doesn't stop at contractions of successive orders---we
+can clearly relate contractions across any orders we like. This calls
+for one last deduction to generalize our finding.
+
+\begin{cor}
+    An mset $S'$ is a $k$-order contraction of $S$ if and only if for
+    a given $0 < l \le k$ there exists an mset $S^*$ that is a $(k -
+    l)$-order contraction of $S$ such that $S'$ is an $l$-order
+    contraction of $S^*$. \label{cor:lord}
+\end{cor}
+\begin{proof}
+    We will take this as a statement that needs to be proved for all
+    valid $l$ and do so by induction. The case $l = 1$ was proved above.
+    We now assume the case $l = l_0$ is true, so we can implicate the
+    case $l = l_0 + 1$, so long as $l_0 + 1 \le k$.
+
+    We will consider the statement that $S'$ is a $k$-order contraction
+    of $S$. Under our assumption of the $l_0$ case, we understand that
+    this is the same as saying that a satisfactory $S^{l_0}$ exists, an
+    mset who is a $(k - l_0)$-order contraction of $S$, and who has $S'$
+    as an $l_0$-order contraction.
+
+    By Theorem \ref{thm:kord}, we can say that $S^{l_0}$ being a $(k -
+    l_0)$-order contraction of $S$ means the same as there existing an
+    mset $S^{l_0 + 1}$ that is a $(k - l_0 - 1)$-order contraction of
+    $S$ and that has $S^{l_0}$ as a first-order contraction.
+
+    Again assuming the $l_0$ case, we can say that $S^{l_0}$ being a
+    first-order contraction of $S^{l_0 + 1}$ and having $S'$ as an
+    $l_0$-order contraction is equivalent to saying that $S'$ is a $(l_0
+    + 1)$-order contraction of $S^{l_0 + 1}$.
+
+    We've directly shown that under our assumption of the $l_0$ case,
+    the statement that $S'$ is a $k$-order contraction of $S$ is
+    equivalent to saying there exists an mset $S^{l_0 + 1}$ that is a
+    $(k - (l_0 + 1))$-order contraction of $S$ such that $S'$ is a $(l_0
+    + 1)$-order contraction of $S^{l_0 + 1}$, completing the induction
+    step.
+\end{proof}
+
+\subsection{Testing Bisectability by Contractions}
+
+Lemma \ref{lem:bisectContr} tells us that we can determine the
+bisectability of $S$ by checking its $(n - 2)$-order contractions, that
+is all the contractions of two elements, for one of the form $\{T, T\}$.
+We can apply Algorithm \ref{alg:kord-iter} or \ref{alg:kord-recur} to
+generate all these $(n - 2)$-order contrations, and if at any point we
+see a contraction of the form $\{T, T\}$ appear, we can say that $S$ is
+bisectable. But if we exhaust all the $2$-element contractions without
+seeing one of that form, then we can conclude that $S$ is not
+bisectable. We will call this process our \textbf{reductive
+bisectability test}, reductive since it tests sets by contracting them,
+reducing their length.
+% TODO: good, it's all clear now that we defined something. now use the
+% term below.
+
+\subsubsection{Complexity}
+
+What's the time complexity of executing the reductive test in full? We
+can get a good idea by estimating the number of contractions we'd have
+to generate in the worst case, the worst case being that the set truly
+is bisectable and we must exhaust all possibilities before concluding.
+Our test only cares about the length-$2$ ones, but the bulk of the work
+is in enumerating them and making a stackframe in memory for each one,
+so for complexity purposes we care about all of them.
+
+The following table lists values for $R_n$ and $N_{n,k}$ for $\alpha =
+0$. For $\alpha \neq 0$, the values of $R_n$ (or simply $N_{n,1}$) and
+$N_{n,k}$ will be greater by a factor of $\left(\frac{3 + \alpha}{3}
+\right)^{k}$, making these low-bounds.
+
+\[
+\begin{array}{crrrrrr}
+    n       & 2 & 3     & 4     & 5     & 6         & 7         \\
+    R_n     & 3 & 9     & 18    & 30    & 45        & 63        \\
+    N_{n,2} & . & 27    & 162   & 540   & 1350      & 2835      \\
+    N_{n,3} & . & .     & 486   & 4860  & 24300     & 85050     \\
+    N_{n,4} & . & .     & .     & 14580 & 218700    & 1530900   \\
+    N_{n,5} & . & .     & .     & .     & 656100    & 13778100  \\
+    N_{n,6} & . & .     & .     & .     & .         & 41334300  \\
+\end{array}
+\]
+
+The algorithm will end up going through every contraction of every order
+from $1$ to $n - 2$, so our total contraction count would be
+\[
+    T_n = N_{n,1} + N_{n,2} + \dotsb + N_{n,n - 2}
+\]
+
+For a given $n$, this amounts to a sum down a column on the above chart,
+stopping short of the lowest entry.
+
+We know $N_{n,k}$ is increasing with $k$. Reversing the sum we wrote
+will thus order it from largest to smallest terms:
+\[
+    T_n = N_{n,n - 2} + N_{n,n - 3} + \dotsb + N_{n,1}
+\]
+
+We can see that the $k$th term of our sum for $T_n$ is $N_{n,n - (k +
+1)}$, so by our recurrence relation \eqref{eq:recdec}, the $(k + 1)$th
+term is always $\frac{1}{R_{k + 2}}$ times the $k$th term. Since $R_k$
+is increasing with $k$, this $\frac{1}{R_{k + 2}}$ is decreasing with
+$k$, resulting in at least geometric decay of the terms.
+
+As an example, looking to our table, the second term is at most $\frac
+{1}{9}$ of the first, the third term is at most $\frac{1}{18}$ of the
+second, and the fourth is at most $\frac{1}{30}$ of the third. Clearly,
+the terms are decaying very quickly, and the first couple will dominate
+all the others by a few orders of magnitude.
+
+We will approximate $T_n$ by truncating our sum to the first two terms:
+\begin{equation}
+    \hat T_n = N_{n,n - 2} + N_{n,n - 3}
+    \label{eq:trunc}
+\end{equation}
+which, by our recurrence relation \eqref{eq:recdec}, we can rewrite as
+\begin{equation}
+    \hat T_n = N_{n,n - 3} (R_3 + 1)
+    \label{eq:truncProd}
+\end{equation}
+
+This approximation $\hat T_n$ as given in \eqref{eq:trunc} bounds the
+true $T_n$ from below, and has remainder
+\begin{equation}
+    r_n = T_n - \hat T_n = N_{n,n - 4} + N_{n,n - 5} + \dotsb + N_{n,1}
+\end{equation}
+which we may also use \eqref{eq:recdec} to rewrite as
+\[
+    r_n = N_{n,n - 4}
+        + \frac{1}{R_5} N_{n,n - 4}
+        + \frac{1}{R_6 R_5} N_{n,n - 4} + \dotsb
+        + \frac{1}{R_{n - 1} \dotsb R_6 R_5} N_{n,n - 4}
+\]
+and since $\frac{1}{R_k}$ is decreasing with $k$, we may bound this from
+above by an infinite geometric series:
+\[
+    r_n < N_{n,n - 4} \left( 1 + \frac{1}{R_5} + \frac{1}{R_5^2}
+            + \dotsb \right)
+        = N_{n,n - 4} \left( \frac{1}{1 - \frac{1}{R_5}} \right)
+        = N_{n,n - 4} \left( \frac{R_5}{R_5 - 1} \right)
+\]
+
+As a ratio of the total approximation $\hat T_n$, this remainder bound
+becomes
+\begin{equation}
+    \hat r_n    = \frac{r_n}{\hat T_n}
+                = \frac{N_{n,n - 4}}{N_{n,n - 3} (R_3 + 1)}
+                    \left( \frac{R_5}{R_5 - 1} \right)
+\end{equation}
+which, using \eqref{eq:recdec}, simplifies to
+\[
+    \hat r_n    = \frac{1}{R_4 (R_3 + 1)}
+                    \left( \frac{R_5}{R_5 - 1} \right)
+                = \frac{R_5}{R_4}
+                    \left( \frac{1}{(R_3 + 1) (R_5 - 1)} \right)
+\]
+and if we use our recursive definition of $R_n$ given in
+\eqref{eq:contrCount}, we may simplify the ratio $\frac{R_5}{R_4}$,
+giving us
+\[
+    \hat r_n = \frac{5}{3} \left( \frac{1}{(R_3 + 1) (R_5 - 1)} \right)
+\]
+which, with the lower bounds on $R_k$ given in the table, can be bounded
+above by
+\begin{equation}
+    \hat r_n \ge \frac{5}{3(10)(29)} = \frac{1}{174}
+        \approx 5.75 \times 10^{-3}
+    \label{eq:totalApproxRemaind}
+\end{equation}
+
+So our approximation for the contraction count is always accurate to at
+least roughly two significant figures. No matter how high we take $n$,
+we can be confident it's within a constant multiple of the true total
+contraction count.
+
+Here we compute low-bounds for $\hat T_n$ using the values of $N_{n,n -
+3}$ given in the table. Note that we're still assuming $\alpha = 0$ for
+those values, and so these aren't true numeric values for $\hat T_n$.
+But we can get a sense of the nature of its growth with $n$.
+
+\[
+\begin{array}{crrrr}
+    n           & 4     & 5     & 6         & 7         \\
+    \hat T_n    & 180   & 5400  & 243000    & 15309000
+\end{array}
+\]
+
+Going through fifteen million contraction steps just to check if a given
+7-set is bisectable seems like a ludicrous task. This growth is absurd.
+If we want to be able to use our test on large numbers of larger sets,
+we'll need to find a way to reduce this.
+
+Let's take a more general look at $\hat T_n$ in terms of $n$. Per
+\eqref{eq:truncProd}, it's a constant times $N_{n,n - 3}$. And per
+\eqref{eq:kordContr}, that's $R_n R_{n - 1} \dotsb R_4$. Since $R_k$ is
+proportional to $k (k - 1)$, this decreasing product essentially amounts
+to a product of two factorials, with some constant and exponential
+growth factors:
+\begin{align}
+    \hat T_n
+        & = R_n R_{n - 1} \dotsb R_4 (R_3 + 1)
+            \nonumber \\
+        & = \left( \frac{3 + \alpha}{2} \right)^{n - 4}
+            \left( n\, (n - 1) \dotsb 4 \right)
+            \left( (n - 1) (n - 2) \dotsb 3 \right)
+            \left( 10 + 3\alpha \right)
+            \nonumber \\
+        & = \left( \frac{10 + 3\alpha}{12} \right)
+            \left( \frac{3 + \alpha}{2} \right)^{n - 4}
+            n!\, (n - 1)!
+            \nonumber \\
+        & = A\, B^n\, \frac{(n!)^2}{n}
+          = O \left( \frac{(n!)^2}{n} \right)
+            \label{bigO}
+\end{align}
+
+We can see now the cause of the absurd growth: our contraction count,
+and thus the time complexity of the test, is order $(n!)^2 / n$. There
+isn't really a way around the growth of the complexity, but it turns
+out, if we are smart, we can reduce it by substantial constant
+multiples. We will now investigate ways to do this.
+
+\subsubsection{Change of Base-Case}
+
+Notice that the test as described will spend by far the most time with
+smaller sizes. Working out the proportion of length-$2$ contractions to
+others, assuming the maximum remainder given by
+\eqref{eq:totalApproxRemaind}, we get
+\[
+    \frac{N_{n,n - 2}}{\hat T_n (1 + \hat r_n)}
+        = \frac{1}{1 + \hat r_n}
+            \left( \frac{R_3 N_{n,n - 3}}{N_{n,n - 3} (R_3 + 1)} \right)
+        = \frac{1}{1 + \hat r_n} \left( \frac{R_3}{R_3 + 1} \right)
+        = \frac{1}{1 + \hat r_n} \left( 1 - \frac{1}{R_3 + 1} \right)
+\]
+which comes out to at least $0.894$, meaning the length-$2$ msets our
+test deals with account for 89\% or more of the total contractions it
+looks at. Is it necessary to do all the work enumerating those? If we
+could stop short of listing the length-$2$ contractions, simply going
+down to length-$3$ contractions instead, we'd clearly save a lot of
+work.
+
+Generally, if we were to set the base length to some $b \ge 3$ and not
+contract smaller than length-$b$ sets, our new total count of
+contractions would be given by
+\begin{equation}
+    T_{n,b} = N_{n,n - b} + N_{n,n - (b + 1)} + \dotsb + N_{n,1}
+\end{equation}
+
+This time, rather than approximating $T_{n,b}$ and bounding its
+remainder, we are interested in computing the \textit{fold-change}
+from this to $T_n$, representing the proportion of extra work
+contracting all the way to length $2$ would require. This fold change
+$F_{n,b}$ is given by
+\begin{equation}
+    F_{n,b} = \frac{T_n}{T_{n,b}}
+\end{equation}
+
+We want to construct an estimate for $F_{n,b}$. We don't want to
+overinflate this fold-change metric, so we'll construct it in such a way
+that it bounds the true fold-change from below. To do this, we'll use
+our approximation $\hat T_n$, which is itself a low-bound for $T_n$, and
+we'll use an upper-bound approximation for $T_{n,b}$.
+
+As before, we can rewrite $T_{n,b}$ making use of our recurrence
+relation \eqref{eq:recdec} and bound the result from above by a
+geometric series:
+\begin{align}
+    T_{n,b}
+        & = N_{n,n - b} + \frac{1}{R_{b + 1}} N_{n,n - b}
+            + \frac{1}{R_{b + 2} R_{b + 1}} N_{n,n - b} + \dotsb
+            + \frac{1}{R_{n - 1} \dotsb R_{b + 2} R_{b + 1}} N_{n,n - b}
+            \nonumber \\
+        & < N_{n,n - b} \left( 1 + \frac{1}{R_{b + 1}}
+            + \frac{1}{R_{b + 1}^2} + \dotsb \right)
+            \nonumber \\
+        & = N_{n,n - b} \left( \frac{R_{b + 1}}{R_{b + 1} - 1} \right)
+            \label{eq:bTotalBound}
+\end{align}
+
+We will use the resulting upper-bound in \eqref{eq:bTotalBound}, which
+we call $\hat T_{n,b}$. Putting this all together with our expression
+for $\hat T_n$ given in \eqref{eq:truncProd}, we obtain an estimate for
+$F_{n,b}$, one which will end up independent of $n$:
+\begin{equation}
+    \hat F_b
+        = \frac{\hat T_n}{\hat T_{n,b}}
+        = \frac{N_{n,n - 3} (R_3 + 1)}{N_{n,n - b}}
+            \left( \frac{R_{b + 1} - 1}{R_{b + 1}} \right)
+\end{equation}
+which by \eqref{eq:factdec} can be rewritten as
+\begin{equation}
+    \hat F_b
+        = \frac{N_{n,n - b} N_{b,b - 3}}{N_{n,n - b}}
+            \left( \frac{R_{b + 1} - 1}{R_{b + 1}} \right)
+            \left( R_3 + 1 \right)
+        = N_{b,b - 3}
+            \left( \frac{R_{b + 1} - 1}{R_{b + 1}} \right)
+            \left( R_3 + 1 \right)
+\end{equation}
+
+Here $b$ is something like $3$ or $4$, and the $N_{b,b - 3}$ factor
+would be $N_{3,0} = 1$ or $N_{4,1} = R_4$ respectively in those cases.
+The middle factor is very nearly one (slightly less), and $R_3 + 1$, per
+our table, is $10$ at the very least.
+
+Now we compute values for $\hat F_n$ based on our low-bounds for $R_k$
+and $N_{k,k - 3}$ given in the table. Recall these represent the minimum
+fold-change in contraction counts at the low base case $b = 2$ with
+respect to some base-case $b > 2$.
+
+\[
+\begin{array}{crrr}
+    b           & 3     & 4     & 5     \\
+    \hat F_b    & 9.44  & 174   & 5280
+\end{array}
+\]
+
+This means that if we were to stop contracting at the base case $b = 3$,
+we'd be looking at most at $\frac{1}{9.44}$ the total number of
+contractions as if we'd kept going to $b = 2$. It's like saving on doing
+$8.44$ times more work looking at contractions. And if we stopped at $b
+= 4$, we can save even more. This fact could lend itself well to
+potentially optimizing our test, as looking at fewer sets could
+translate into less work.
+
+\subsubsection{Higher Base-Case Tests}
+
+Stopping short at a base-case length $b \ge 3$ will massively reduce the
+number of contractions our test must enumerate, but we still need to be
+able to test $S$ for bisectability, and we won't have the length-$2$
+contractions to test with. Fortunately, Corollary \ref{cor:lord} can
+help us link the bisectability of $S$ with the bisectability of our
+length-$b$ contractions.
+
+\begin{thm}
+    $S$ is bisectable if and only if for a given $b : 2 \le b \le n$,
+    there exists a bisectable mset $S^*$ that is an $(n - b)$-order
+    contraction of $S$.
+    \label{thm:bisectContr}
+\end{thm}
+\begin{proof}
+    Per Lemma \ref{lem:bisectContr}, $S$ being bisectable means that
+    there exists a $T$ such that the mset $S' = \{T, T\}$ is an $(n -
+    2)$-order contraction of $S$. Corollary \ref{cor:lord} lets us
+    choose a contraction order, which we will choose to be $b - 2$, and
+    provides that this $S'$ is an $(n - 2)$-order contraction of $S$ if
+    and only if there exists an mset $S^*$ that is an $(n - b)$-order
+    contraction of $S$ such that $S'$ is a $(b - 2)$-order contraction
+    of $S^*$. But this $T$ existing such that $S' = \{T, T\}$ is a
+    contraction of $S^*$ happens if and only if $S^*$ is itself
+    bisectable.
+\end{proof}
+
+So all we need to realize this optimization is a quick bisectability
+test for msets of length $b$ that doesn't rely on enumerating further
+contractions. Then once we've contracted all the way to length $b$, we
+can simply check if a bisctable set $b$ exists, which happens if and
+only if the original set $S$ being bisectable.
+
+We want such a test to be able to run quick enough so that our
+fold-change savings in the number of contractions don't go to waste.
+As it turns out, for small $b$, the approach of listing out all the
+possible expression structures won't make us go insane, and it actually
+will simplify to few enough cases so as to make the test very quick.
+
+\subsection{The $b = 3$ Case}
+
+We consider an arbitrary mset $S^* : |S^*| = 3$. We know from our
+definition that this base-case mset $S^*$ is bisectable if and only if
+there exist subsets $S_P, S_Q \subseteq S^*$ subject to $S^* = S_P +
+S_Q$ and such that there exists a $T$ where $T \in X[S_P]$ and $T \in
+X[S_Q]$.
+
+Neither of these subsets can be empty as then there'd be no expression
+to construct from it. The only possibility is that one subset is a
+singleton and the other has two elements. We will arbitrarily let $S_P =
+\{a, b\}$ and $S_Q = \{c\}$. For now, there is no distinction between
+these arbitrary values $a, b, c$.
+
+From $S_Q$, we can only construct $c$ as an expression. From $S_P$, we
+can construct one expression for each operation we are allowed.
+Ultimately, $S$ is bisectable if and only if an expression from $S_P$
+equals one from $S_Q$, so taking combinations of the expressions and
+equating them, we get these four possible equations: \\
+
+\begin{tabular}{cccc}
+    $a + b = c$ & $a - b = c$ & $a \times b = c$ & $a \div b = c$ \\
+\end{tabular} \\
+
+Note that our test for bisectability at this point is checking whether
+it's possible to \textit{choose} the values from $S^*$ to be $a, b, c$
+such that one of the above is satisfied. But suppose that for one choice
+we can satisfy $a - b = c$. We can rearrange this to $a = c + b$, and it
+is clear now that there must be an equally valid choice that satisfies
+$a + b = c$, so we need not consider the subtractive case. We can
+similarly eliminate $a \div b = c$ and keep the multiplicative. \\
+
+\begin{tabular}{rrrr}
+    1. $a + b = c$ \quad & 2. $a \times b = c$ \quad \\
+\end{tabular} \\
+
+Now we will distinctly define these values, by letting $S^* = \{a_1,
+a_2, a_3\}$ where $0 \le a_1 \le a_2 \le a_3$. We can now ask ourselves
+what arrangements of these values can satisfy each of the equations
+above. \\
+
+For case 1, we know that addition of two non-negative integers always
+results in a sum at least as large as the summands, meaning $a_1 + a_2 =
+a_3$ is the only specific formulation worth checking. If we had $a_1 +
+a_3 = a_2$, that would imply $a_1 = 0$ and $a_2 = a_3$, in which case
+$a_1 + a_2 = a_3$ is satisfied anyways. And $a_2 + a_3 = a_1$ is only
+satisfied when all values are zero, again satisfying our chosen
+formulation.
+
+For case 2, if we assume all positive values, then clearly, since the
+product of factors greater than or equal to one is at least as great as
+the factors themselves, we need only check whether $a_1 \times a_2 =
+a_3$. If there is a zero, then there can be equality if and only if a
+zero is on both sides of the equation, meaning there are at least two
+zeros, so $a_2 = 0$. We can leave this as a special case, as it only
+applies when $0$ can be in $S^*$. \\
+
+What we've found is that given a length-$3$ mset $S^* = \{a_1, a_2,
+a_3\}$ with $0 \le a_1 \le a_2 \le a_3$, we can say $S^*$ is bisectable
+if and only if one of the following are satisfied: \\
+
+\begin{tabular}{rrrr}
+    1. $a_1 + a_2 = a_3$ \quad & 2. $a_1 \times a_2 = a_3$ \quad &
+    3. $a_2 = 0$ \\
+\end{tabular} \\
+
+Would it be worth it to switch the base-case from $b = 2$ to $b = 3$? We
+are handling fewer sets by a factor of $\hat F_3 = 9.44$, but we are
+also having to perform additional operations on each final length-$3$
+set. We can't really express this as a factor though, since each
+stackframe of our recursive process has its own constant work associated
+with it, like calling functions. But performing up to three checks
+involving five computational arithmetic operations total isn't going to
+slow our test down by a factor anywhere close to $9.44$. So this is a
+worthwhile optimization.
+
+\subsection{The $b = 4$ Case}
+
+Analysing bisectability in the case of an arbitrary mset $S^* : |S^*| =
+4$ becomes quite cumbersome when we have to deal with the possibility of
+zeros and repeated values. But note that zeros and repeated values
+indicate nullifiability in any case, so since we're developing this test
+for nullifiability purposes, we can push these cases off to the side to
+deal with separately.
+
+We will consider an arbitrary \textit{proper set} of \textit{positive
+integers} $S^* = \{a, b, c, d\}$. As before, we will first list out the
+possible forms of equations a bisectable $4$-set could satisfy, and then
+consider an ordering of set values and determine what particular choices
+of values can satisfy the equations.
+
+\subsubsection{Equation Forms}
+
+One combination of sizes for $S_P$ and $S_Q$ is to have them both be two
+elements. We arbitrarily let $S_P = \{a, b\}$ and $S_Q = \{c, d\}$. As
+before, we can construct four expressions from $S_P$, one per operation,
+and the same is true for $S_Q$. However, using every combination would
+result in pairs of forms whose only difference is which side of the
+equation a given operation is on: for instance, $a + b = c \times d$ has
+the same meaning as $a \times b = c + d$ as our values are still
+arbitrary. So we will take care to count only one of each of these
+forms.
+
+In total, we obtain ten general forms of equations: \\
+
+\begin{tabular}{cccc}
+    $a + b = c + d$ & & & \\
+    $a + b = c - d$ & $a - b = c - d$ & & \\
+    $a + b = c \times d$ & $a - b = c \times d$ &
+    $a \times b = c \times d$ & \\
+    $a + b = c \div d$ & $a - b = c \div d$ &
+    $a \times b = c \div d$ & $a \div b = c \div d$ \\
+\end{tabular} \\
+
+As before, we can draw equivalence between a couple of these equations
+of arbitrary variables: in particular $a + b = c + d$ can be rearranged
+into $a - d = c - b$, equivalent to $a - b = c - d$, and similarly $a
+\times b = c \times d$ can be shown to be equivalent to $a \div b = c
+\div d$. We will drop the former form of each of these, leaving us with
+eight general forms: \\
+
+\begin{tabular}{rrrr}
+    1. $a - b = c - d$ \quad & 2. $a + b = c - d$ \quad &
+    3. $a \div b = c \div d$ \quad & 4. $a \times b = c \div d$ \quad \\
+    5. $a + b = c \times d$ \quad & 6. $a - b = c \times d$ \quad &
+    7. $a + b = c \div d$ \quad & 8. $a - b = c \div d$ \quad \\
+\end{tabular} \\
+
+In principle we must also consider the possibility that $S_P$ has three
+values and $S_Q$ has one, but in practice, since any expression we
+construct from $S_P$ will then be of the form $(a \circ b) \star c$, and
+the sole expression constructable from $S_Q$ is $d$, we can invert the
+operation on $c$ to the other side, leaving us with $a \circ b = d
+\star^{-1} c$. This will necessarily be equivalent to one of the eight
+forms listed above.
+
+\subsubsection{Considerations for Ordered Values}
+
+We will now specify the values of our set to be $S^* = \{a_1, a_2, a_3,
+a_4\}$, with $0 < a_1 < a_2 < a_3 < a_4$ (recall $S^*$ is now a proper
+set of positive integers). We will go through each case above,
+considering all possible combinations of the ordered set values as
+operands. This means we choose two values for the left-hand side,
+leaving the other two for the right-hand side. So there are $\binom{4}
+{2} = 6$ combinations to choose from generally, except when the equation
+is symmetric, in which case we need only look at $3$ combinations.
+
+Once we have our values on each side, the order of the operands is
+clear: either it does not matter ($+$, $\times$), or it is obvious given
+we want a positive integer result ($-$, $\div$). Placing the operands in
+their sensible positions, we have an equation relating ordered values of
+a test set. If we can come up with an example of a test set that fits
+the relation, then the combination we chose is applicable. But
+otherwise, we will have to prove that no sastisfactory set exists, and
+therefore the relationship we wrote is not worth checking. \\
+
+How could we prove that a relation is impossible? If we generalize our
+equations to have a left-hand side $P$ and a right-hand side $Q$, we may
+see for certain combinations of operands and operations it's not
+possible to have $P = Q$, where sometimes it must be true that $P < Q$.
+We will now look at three cases of this. \\
+
+% TODO: if we're gonna go 'left-hand/right-hand', then maybe we should
+% have our cases in the forms that match our lemmas. maybe.
+Let $i$ and $m$ be our `left-hand' indices, and let $P_+ = a_i + a_m$,
+and $P_\times = a_i \times a_m$, possibilities for a `left-hand' side of
+$P = Q$. Also let $j$ and $n$ be our `right-hand' indices, and let $Q_+
+= a_j + a_n$, and $Q_- = a_j - a_n$, and $Q_\times = a_j \times a_n$,
+and $Q_\div = a_j \div a_n$. These are to refer to relations of the form
+$a_i \circ a_m = a_j \star a_n$, denoted under our system by $P_\circ =
+Q_\star$.
+
+\begin{lem}
+    If $i > j$, then both $P_+$ and $P_\times$ are greater than both
+    $Q_-$ and $Q_\div$. \label{lem:a}
+\end{lem}
+\begin{proof}
+    All $a_k$ are positive integers. Thus $P_+ > a_i$, and $P_\times
+    \geq a_i$. Also $Q_- < a_j$, and $Q_\div \leq a_j$. Since $i > j$,
+    and the set is ordered, without duplicates, we know $a_i > a_j$. So
+    $P_+$ and $P_\times$, being at least $a_i$, must each be greater
+    than both $Q_-$ and $Q_\div$, being at most $a_j$.
+\end{proof}
+
+\begin{lem}
+    If $i > j$, and $m > n$, then $P_+ > Q_+$, and $P_\times >
+    Q_\times$. \label{lem:b}
+\end{lem}
+\begin{proof}
+    In addition to knowing $a_i > a_j$ from the order, we now also have
+    $a_m > a_n$. We can add these inequalities together to obtain $P_+ >
+    Q_+$, and since they are all positive whole numbers, we can also
+    multiply the inequalities together to obtain $P_\times > Q_\times$.
+\end{proof}
+
+\begin{lem}
+    If $i > j$, and $m > n$, and $j > n$, then $P_\times > Q_+$.
+    \label{lem:c}
+\end{lem}
+\begin{proof}
+    We now also know that $a_j > a_n$, meaning $Q_+ < 2a_j$. Since $a_m
+    > a_n$, and they are both positive, we know $a_m \geq 2$, meaning
+    $P_\times \geq 2a_i$. Finally, since $a_i > a_j$, we can see that
+    $P_\times > Q_+$.
+\end{proof}
+
+\subsubsection{Listing and Assessing Relations}
+
+We will now exhaustively enumerate arrangements of operands for each of
+the eight cases, determining their applicability with examples,
+insatisfiability by proof, or elimination by drawing equivalence to an
+earlier relation. \\
+
+\begin{tabular}{cp{0.65\textwidth}}
+    Relation & Satisfying Example or Insatisfiability Proof \\
+    Case 1: $a - b = c - d$ \\
+    $a_2 - a_1 = a_4 - a_3$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 4\}$ \\
+    $a_3 - a_1 = a_4 - a_2$ & Equivalent. $\iff a_2 - a_1 = a_4 - a_3$. \\
+    $a_3 - a_2 = a_4 - a_1$ & Impossible. Rearrange to $a_1 + a_3 = a_2 + a_4$.
+        By Lemma \ref{lem:b}, $a_1 + a_3 < a_2 + a_4$, meaning neither equation can be
+        satisfied. \\
+\end{tabular} \\ \\
+
+\begin{tabular}{cp{0.65\textwidth}}
+    Case 2: $a + b = c - d$ \\
+    $a_1 + a_2 = a_4 - a_3$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 6\}$ \\
+    $a_1 + a_3 = a_4 - a_2$ & Equivalent. $\iff a_1 + a_2 = a_4 - a_3$. \\
+    $a_2 + a_3 = a_4 - a_1$ & Equivalent. $\iff a_1 + a_2 = a_4 - a_3$. \\
+    $a_1 + a_4 = a_3 - a_2$ & Impossible. By Lemma \ref{lem:a}, $a_3 - a_2 < a_1 + a_4$. \\
+    $a_2 + a_4 = a_3 - a_1$ & Equivalent. $\iff a_1 + a_4 = a_3 - a_2$. \\
+    $a_3 + a_4 = a_2 - a_1$ & Impossible. By Lemma \ref{lem:a}, $a_2 - a_1 < a_3 + a_4$. \\
+\end{tabular} \\ \\
+
+\begin{tabular}{cp{0.65\textwidth}}
+    Case 3: $a \div b = c \div d$ \\
+    $a_2 \div a_1 = a_4 \div a_3$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 6\}$ \\
+    $a_3 \div a_1 = a_4 \div a_2$ & Equivalent. $\iff a_2 \div a_1 = a_4 \div a_3$. \\
+    $a_3 \div a_2 = a_4 \div a_1$ & Impossible. Rearrange to $a_1 \times a_3 = a_2 \times a_4$.
+        By Lemma \ref{lem:b}, $a_1 \times a_3 < a_2 \times a_4$, meaning neither equation can be
+        satisfied. \\
+\end{tabular} \\ \\
+
+\begin{tabular}{cp{0.65\textwidth}}
+    Case 4: $a \times b = c \div d$ \\
+    $a_1 \times a_2 = a_4 \div a_3$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 6\}$ \\
+    $a_1 \times a_3 = a_4 \div a_2$ & Equivalent. $\iff a_1 \times a_2 = a_4 \div a_3$. \\
+    $a_2 \times a_3 = a_4 \div a_1$ & Equivalent. $\iff a_1 \times a_2 = a_4 \div a_3$. \\
+    $a_1 \times a_4 = a_3 \div a_2$ & Impossible. By Lemma \ref{lem:a}, $a_3 \div a_2 < a_1 \times a_4$. \\
+    $a_2 \times a_4 = a_3 \div a_1$ & Equivalent. $\iff a_1 \times a_4 = a_3 \div a_2$. \\
+    $a_3 \times a_4 = a_2 \div a_1$ & Impossible. By Lemma \ref{lem:a}, $a_2 \div a_1 < a_3 \times a_4$. \\
+\end{tabular} \\ \\
+
+\begin{tabular}{cp{0.65\textwidth}}
+    Case 5: $a + b = c \times d$ \\
+    $a_1 + a_2 = a_3 \times a_4$ & Impossible. By Lemma \ref{lem:c}, $a_1 + a_2 < a_3 \times a_4$. \\
+    $a_1 + a_3 = a_2 \times a_4$ & Impossible. By Lemma \ref{lem:c}, $a_1 + a_3 < a_2 \times a_4$. \\
+    $a_2 + a_3 = a_1 \times a_4$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 5\}$ \\
+    $a_1 + a_4 = a_2 \times a_3$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 5\}$ \\
+    $a_2 + a_4 = a_1 \times a_3$ & \textbf{Applicable.} Ex: $\{2, 3, 4, 5\}$ \\
+    $a_3 + a_4 = a_1 \times a_2$ & \textbf{Applicable.} Ex: $\{3, 4, 5, 7\}$ \\
+\end{tabular} \\ \\
+
+\begin{tabular}{cp{0.65\textwidth}}
+    Case 6: $a - b = c \times d$ \\
+    $a_2 - a_1 = a_3 \times a_4$ & Impossible. By Lemma \ref{lem:a}, $a_2 - a_1 < a_3 \times a_4$. \\
+    $a_3 - a_1 = a_2 \times a_4$ & Impossible. By Lemma \ref{lem:a}, $a_3 - a_1 < a_2 \times a_4$. \\
+    $a_3 - a_2 = a_1 \times a_4$ & Impossible. By Lemma \ref{lem:a}, $a_3 - a_2 < a_1 \times a_4$. \\
+    $a_4 - a_1 = a_2 \times a_3$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 7\}$ \\
+    $a_4 - a_2 = a_1 \times a_3$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 5\}$ \\
+    $a_4 - a_3 = a_1 \times a_2$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 5\}$ \\
+\end{tabular} \\ \\
+
+\begin{tabular}{cp{0.65\textwidth}}
+    Case 7: $a + b = c \div d$ \\
+    $a_1 + a_2 = a_4 \div a_3$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 9\}$ \\
+    $a_1 + a_3 = a_4 \div a_2$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 8\}$ \\
+    $a_2 + a_3 = a_4 \div a_1$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 5\}$ \\
+    $a_1 + a_4 = a_3 \div a_2$ & Impossible. By Lemma \ref{lem:a}, $a_3 \div a_2 < a_1 + a_4$. \\
+    $a_2 + a_4 = a_3 \div a_1$ & Impossible. By Lemma \ref{lem:a}, $a_3 \div a_1 < a_2 + a_4$. \\
+    $a_3 + a_4 = a_2 \div a_1$ & Impossible. By Lemma \ref{lem:a}, $a_2 \div a_1 < a_3 + a_4$. \\
+\end{tabular} \\ \\
+
+\begin{tabular}{cp{0.65\textwidth}}
+    Case 8: $a - b = c \div d$ \\
+    $a_2 - a_1 = a_4 \div a_3$ & \textbf{Applicable.} Ex: $\{1, 3, 4, 8\}$ \\
+    $a_3 - a_1 = a_4 \div a_2$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 4\}$ \\
+    $a_3 - a_2 = a_4 \div a_1$ & \textbf{Applicable.} Ex: $\{2, 3, 7, 8\}$ \\
+    $a_4 - a_1 = a_3 \div a_2$ & Impossible. Special case, see proof below. \\
+    $a_4 - a_2 = a_3 \div a_1$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 5\}$ \\
+    $a_4 - a_3 = a_2 \div a_1$ & \textbf{Applicable.} Ex: $\{1, 2, 3, 5\}$ \\
+\end{tabular} \\ \\
+
+\begin{proof}[Proof (Impossibility of $a_4 - a_1 = a_3 \div a_2$)]
+    We know $a_3 \leq a_4 - 1$, and $a_2 \geq a_1 + 1$. The maximum
+    value for $a_3 \div a_2$ then is $(a_4 - 1) \div (a_1 + 1)$. We now
+    take $a_4 - a_1 > (a_4 - 1) \div (a_1 + 1)$ and rearrange, expand
+    and simplify to get $a_1 \times (a_4 - a_1 - 1) > -1$. We know $a_4
+    - a_1 \geq 3$, and $a_1 \geq 1$, meaning the inequality is true,
+    thus showing $a_4 - a_1 > a_3 \div a_2$.
+\end{proof}
+
+In conclusion, there are exactly nineteen relations to be checked to
+ascertain the bisectability of an arbitrary 4-set of positive integers.
+We list them here: \\
+
+\begin{tabular}{rrrr}
+    1. $a_2 - a_1 = a_4 - a_3$ \quad & 2. $a_1 + a_2 = a_4 - a_3$ \quad &
+    3. $a_2 \div a_1 = a_4 \div a_3$ \quad & 4. $a_1 \times a_2 = a_4 \div a_3$ \quad \\
+    5. $a_2 + a_3 = a_1 \times a_4$ \quad & 6. $a_1 + a_4 = a_2 \times a_3$ \quad &
+    7. $a_2 + a_4 = a_1 \times a_3$ \quad & 8. $a_3 + a_4 = a_1 \times a_2$ \quad \\
+    9. $a_4 - a_1 = a_2 \times a_3$ \quad & 10. $a_4 - a_2 = a_1 \times a_3$ \quad &
+    11. $a_4 - a_3 = a_1 \times a_2$ \quad & 12. $a_1 + a_2 = a_4 \div a_3$ \quad \\
+    13. $a_1 + a_3 = a_4 \div a_2$ \quad & 14. $a_2 + a_3 = a_4 \div a_1$ \quad &
+    15. $a_2 - a_1 = a_4 \div a_3$ \quad & 16. $a_3 - a_1 = a_4 \div a_2$ \quad \\
+    17. $a_3 - a_2 = a_4 \div a_1$ \quad & 18. $a_4 - a_2 = a_3 \div a_1$ \quad &
+    19. $a_4 - a_3 = a_2 \div a_1$ \quad & \\
+\end{tabular} \\
+
+This is a lot more checks than the three from before, but it is still
+significantly less work than enumerating $R_4 \ge 18$ contractions from
+here and checking each of them, just in terms of the computational
+operations that would need to be carried out, including making
+stackframes each time. So it is worthwhile to use this test when
+applicable.
+
+\subsection{General Bisectability Tests}
+
+To recap, Theorem \ref{thm:bisectContr} provides that for some $b : 2
+\le b \le n$ we can test the bisectability of $S$ by enumerating all its
+length-$b$ contractions, or $(n - b)$-order contractions, and checking
+if any of them are bisectable. We've shown that letting $b$ be $3$ or
+$4$ will lead to substantial savings of computational work, and we've
+developed simplified bisectability tests for these cases.
+
+To construct our final bisectability test, we will use recursion to
+enumerate and test length-$b$ contractions. This is preferable to an
+iterative approach for two reasons: it doesn't require a large amount of
+memory for storing contractions, and it enables the possibility of
+returning an answer earlier.
+
+First we can construct a general test for bisectability, applicable to
+msets $S$ such that $n \ge 3$. Since our test for $b = 4$ had additional
+assumptions about $S$, we cannot use it.
+
+\begin{alg}
+    To determine the bisectability of a general mset $S : |S| \ge 3$: \\
+
+    We apply Algorithm \ref{alg:kord-recur} to $S$ to generate
+    contractions of order $|S| - 3$. Outputs take the form $\{a_1, a_2,
+    a_3\}$ with $0 \le a_1 \le a_2 \le a_3$, and as these outputs are
+    produced, we apply our base-case test: if $a_1 + a_2 = a_3$, or $a_1
+    \times a_2 = a_3$, or $a_2 = 0$, the output contraction is
+    bisectable. In this case, we can terminate our recursive process and
+    return the result that $S$ is bisectable. If we exhaust all
+    contractions without passing the test, then we can return that $S$
+    is not bisectable.
+\end{alg}
+
+Next we can consider when our $b = 4$ test would be applicable. It
+requires that in the contraction $S^*$ there be no repeated values or
+zeros. If $S^*$ had a zero, then by Lemma \ref{lem:linearity} that would
+mean $S$ has a nullifiable subset already. Similarly, if $S^*$ had a
+repeated value, a subset $\{T, T\}$, Lemma \ref{lem:subset} would tell
+us that $S$ has a subset $S_A$ with $\{T, T\}$ as a contraction. In
+either of these cases, $S$ has a bisectable subset. If we can guarantee
+$S$ has no bisectable subsets, then we can definitely apply our test for
+$b = 4$.
+
+Recall that Corollary \ref{cor:nullifBisectSub} says any one of our
+combinations $S$ is nullifiable if and only if there exists a bisectable
+$S_A \subseteq S$. We're guaranteeing there is no bisectable $S_A
+\subset S$, which by the same Corollary, means there can be no
+nullifiable $S_A \subset S$. This means that $S$ is either precarious or
+innullifiable. This will be a test for the precarity of a set.
+
+\begin{alg}
+    To determine the precarity of a set $S : |S| \ge 4$ with no
+    nullifiable $S_A \subset S$: \\
+
+    We apply Algorithm \ref{alg:kord-recur} to $S$ to generate
+    contractions of order $|S| - 4$. Outputs take the form $\{a_1, a_2,
+    a_3, a_4\}$ with $0 < a_1 < a_2 < a_3 < a_4$. As these outputs are
+    produced, we apply our $b = 4$ base-case test, checking all nineteen
+    relations developed earlier. If any of them hold for any output, we
+    can terminate our process and return that $S$ is precarious. If we
+    exhaust all contractions without a relation holding, then we can
+    return that $S$ is not precarious, and in fact innullifiable.
+    \label{alg:prec}
+\end{alg}
+
+\subsection{Testing Nullifiability}
+
+We will now discuss how we can use what we've developed in testing the
+bisectability of a combination $S$, a proper set of non-negative
+integers. In principle we could take an identical approach to testing
+nullifiability as we originally developed: taking contractions all the
+way down to some base-case length $b$. Let us prove that this works:
+
+\begin{thm}
+    $S$ is nullifiable if and only if for a given $b : 1 \le b \le n$,
+    there exists a nullifiable mset $S^*$ that is an $(n - b)$-order
+    contraction of $S$.
+    \label{thm:nullifContr}
+\end{thm}
+\begin{proof}
+    Corollary \ref{cor:nullifSingContr} tells us $S$ is nullifiable if
+    and only if the set $\{0\}$ is an $(n - 1)$-order contraction of
+    $S$. Corollary \ref{cor:lord} states that this can be true if and
+    only if there exists an mset $S^*$ that is an $(n - b)$-order
+    contraction of $S$ such that $\{0\}$ is a $(b - 1)$-order
+    contraction of $S^*$. Notice that if this $S^*$ exists, Corollary
+    \ref{cor:nullifSingContr} tells us it is nullifiable.
+\end{proof}
+
+\subsubsection{Simple Base Case}
+
+With bisectability, we were able to implement a base-case test of length
+$b = 3$ or $4$. We can do something similar for nullifiability. Say
+we've reduced to a length-$4$ contraction $S^*$. Theorem
+\ref{thm:nullifPrecSub} tells us that $S^*$ is nullifiable if and only
+if there exists a precarious $S^*_A \subseteq S^*$. $S_A^*$ can be of
+length $1$, $2$, $3$, or $4$, and we have tests for each of these cases.
+Above length $1$, Lemma \ref{lem:precBisect} guarantees a precarious
+subset is bisectable, so we can apply our bisectability tests for $b =
+3$ and $4$.
+
+\begin{alg}
+    To determine the nullifiability of a general combination $S$: \\
+
+    If $|S| < 3$, $S$ is innullifiable. If $|S| = 3$, we apply our $b =
+    3$ bisectability test and return the result.
+
+    Otherwise, we apply Algorithm \ref{alg:kord-recur} to $S$ to
+    generate contractions of order $|S| - 4$. With each output, we first
+    check if there are any zeros or repeated values. Then we check any
+    length-$3$ subsets for bisectability, and then we check the
+    length-$4$ output itself for bisectability. If any of these checks
+    pass, we immediately stop and return that $S$ is nullifiable. If we
+    exhaust all contractions without any checks passing, we can return
+    that $S$ is innullifiable.
+\end{alg}
+
+\subsubsection{Progressive Subset Checking}
+
+% TODO: this needs better motivation.
+Looking broadly at the set $S$, we know it's nullifiable if and only if
+there exists a precarious $S_A \subseteq S$. Searching for this $S_A$ as
+opposed to only checking length-$4$ contractions could save a lot of
+computational effort.
+
+We already know how to find $S_A$ if $|S_A| \le 4$, but often it will be
+the case that $|S_A| > 4$. In general, if our precarious $S_A$ is of
+length $k \ge 4$ (and therefore bisectable), then by Theorem
+\ref{thm:bisectContr} there exists a bisectable $S_A^*$ that is a $(k -
+4)$-order contraction of $S_A$. Let $S_B$ be such that $S = S_A + S_B$.
+Then Lemma \ref{lem:linearity} provides that $S_A^* + S_B$ is a $(k -
+4)$-order contraction of $S$.
+
+What this means is that if $S$ is nullifiable, we can recursively
+generate contractions as before, and at some point we will reach a
+contraction $S'$ where our guaranteed length-$4$ bisectable set
+$S_A^*$ shows up as a subset of $S'$. Finding it will prove that $S$ is
+nullifiable, and exhausting all contractions without finding it will
+rule out the possibility of $S$ being nullifiable.
+
+\begin{alg}
+    To determine the nullifiability of a combination $S$: \\
+
+    If $|S| < 3$, $S$ is innullifiable. If $|S| = 3$, we apply our $b =
+    3$ bisectability test and return the result.
+
+    If $|S| \ge 4$, we first apply our $b = 3$ bisectability test on all
+    length-$3$ subsets, and our $b = 4$ test on all length-$4$ subsets,
+    returning that $S$ is nullifiable if our test passes.
+
+    Otherwise, we apply Algorithm \ref{alg:kord-recur} to $S$ to
+    generate contractions of order $|S| - 4$. We will not only take the
+    final outputs it gives, but also the intermediary contractions. At
+    each stage, we can test all new subsets of length $4$ we haven't yet
+    seen. If we find a bisectable length-$4$ subset anywhere, we return
+    that $S$ is nullifiable. If we exhaust all the contractions without
+    finding one, we return that $S$ is innullifiable.
+\end{alg}
+
+\end{document}

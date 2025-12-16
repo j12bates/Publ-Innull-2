@@ -1,0 +1,456 @@
+\documentclass{article}
+\usepackage[letterpaper, margin=1in]{geometry}
+\usepackage{amssymb, amsmath, amsthm, amsfonts}
+\usepackage{enumerate, mdframed}
+\pdfpagewidth=\paperwidth
+\pdfpageheight=\paperheight
+
+\newtheorem{lem}{Lemma}[section]
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{cor}{Corollary}[thm]
+
+\theoremstyle{definition}
+\newtheorem{defn}{Definition}
+\newmdtheoremenv{alg}{Algorithm}
+\newtheorem{step}{Step}
+
+\theoremstyle{remark}
+\newtheorem{rem}{Remark}
+\newtheorem{inv}{Invariant}
+\newtheorem{stat}{State}
+
+\begin{document}
+\setcounter{section}{3}
+
+\section{Searching for Innullifiable Sets}
+
+Suppose we want to find length-$n$ innullifiable sets. We might first
+try to look for sets with overall low values, limiting the landscape
+we're searching. As we let set values go higher and higher, there are
+more sets to look through. So we will parameterize our search by the
+maximum value our sets will hold.
+
+In particular, we will define our \textbf{search space} to be all
+\textit{proper} sets of $n$ \textit{positive} integers whose maximum
+value is at least $M_\text{min}$ and no greater than $M_\text{max}$. We
+have specified proper sets and no zeros, as a set that has a zero or a
+repeated value is obviously nullifiable, so they are not worth including
+in our search.
+
+\subsection{The Reductive Approach}
+
+The most obvious method of performing this search is to list off all the
+sets in our search space and test them one by one. We have already
+developed a test for nullifiability. But as we know, exhaustively
+generating contractions scales very badly, and iteratively doing this
+over a space of possibly millions of sets would be an enormous amount of
+work. So while it might be alright for very small set sizes like $n =
+3$, $4$ or $5$, it will not do well in general for larger set sizes we
+want to search.
+
+For just one step in the process, we enumerate $R_n = \frac{3 + \alpha}
+{2} n (n - 1)$ contractions per set, each of which we must recursively
+test. We'd be taking a large number of test sets and generating up to
+$R_n$ times as many. But note also that contracting sets reduces their
+length, and, as long as set values don't blow up, there are far fewer
+sets to even consider at smaller sizes. Intuitively, we can see that
+this work is repetitive and inefficient.
+
+% TODO: diagram: squeezing N = 5 sets into N = 4 example
+
+\subsection{Expansive Methods}
+
+Rather than proceeding with this na{\"i}ve `top-down' approach, we will
+instead consider methods that take a `bottom-up' approach. Given that
+we're searching for sets of length $n$, chances are we've already
+searched and found results for sets of smaller sizes (as long as $n >
+3$). We can use these results to make our search much easier.
+
+\subsubsection{Set Records and Lexicographic Order}
+
+A computer program implementing whatever algorithm we construct must be
+able to store results associated with each set in the search space it's
+operating on. Here we define the \textbf{set record}, a data structure
+that associates sets in a search space with results about each of them.
+Basically, it is an array that holds values corresponding to properties
+of sets, and this array is indexed by integer sets themselves, which we
+may also call $n$-combinations.
+
+In essence, we need to map combinations to integer indices for our
+array. The way we do this is akin to how dictionaries order words, where
+words are sorted alphabetically first by their first letter, then by any
+second letter, and so on. In our case, we will place $n$-combinations in
+ascending order by their largest values, and then their second largest
+values, and so on down. We call this the \textbf{lexicographic
+ordering} of combinations.
+
+% TODO: draw an example table of combinations in lexicographic order
+
+For a set $S = \{a_1, a_2, \dotsc, a_n\}$ where $i < j \iff a_i < a_j$,
+its \textbf{lexicographic index} is given by:
+\begin{equation}
+    \sum_{k = 1}^n \binom{a_k - 1}{k}
+\end{equation}
+
+This ordering system was described as the ``combinatorial number
+system'' by D.E. Knuth in \textit{The Art of Computer Programming}, vol.
+4.
+
+Since we are interested in searching through all the sets whose maximum
+value is in a given range, then we may construct an array that directly
+corresponds to a range of lexicographic indices. Within this array, we
+can store various attributes of a set, like whether we've been able to
+nullify it, bisect it, or find a nullifiable subset. We call this the
+\textbf{target record}.
+
+This record starts out blank. Then, when we obtain some result about a
+set, we can `mark off' the set with a particular attribute. This might
+take the form of a bit-flip, ORing on a particular bit as an indication
+of some property.
+
+\subsubsection{Supersets}
+
+Earlier we showed that supersets of nullifiable sets are nullifiable in
+their own right. If we have collected any nullifiable sets of a length
+less than $n$, then we could apply an expansive process on each one,
+generating supersets of length $n$, and the output would be guaranteed
+to be entirely nullifiable sets.
+
+Specifically, to tailor this to our search space, we enumerate sets by
+the following rule:
+
+\begin{equation}
+    E_\text{sup}[S'] = \{S : S \supseteq S',\ |S| = n,\
+        M_\text{min} \le \max S \le M_\text{max}\}
+\end{equation}
+
+\begin{rem}
+    Given a set $S$ in the search space, $S \in E_\text{sup}[S']$ if and
+    only if $S' \subseteq S$.
+    \label{rem:sup}
+\end{rem}
+\begin{rem}
+    If $S'$ is nullifiable, any $S \in E_\text{sup}[S']$ is nullifiable.
+\end{rem}
+
+\subsubsection{Mutations}
+
+We've also shown that a set is nullifiable if it has a nullifiable
+contraction. Given a nullifiable set $S'$ of length $n - 1$, if we can
+list off sets $S$ for which $S'$ is a first-order contraction, we will
+be listing nullifiable sets of length $n$.
+
+These sets that have $S'$ as a first-order contraction we will call
+\textbf{mutations} of $S'$. Using Lemma \ref{lem:1ord}, we can construct
+a rule to enumerate these mutations tailored to our search-space:
+
+\begin{equation}
+    E_\text{mut}[S'] = \{S : S = S_T + \{a, b\},\ S' = S_T + \{c\},\
+        c \in X[\{a, b\}],\ M_\text{min} \le \max S \le M_\text{max}\}
+\end{equation}
+
+\begin{rem}
+    Given a set $S$ in the search space, $S \in E_\text{mut}[S']$ if and
+    only if $S'$ is a first-order contraction of $S$.
+    \label{rem:mut}
+\end{rem}
+\begin{rem}
+    If $S'$ is bisectable, any $S \in E_\text{mut}[S']$ is bisectable.
+    \label{rem:mutBisect}
+\end{rem}
+
+\subsubsection{Applying these Methods}
+
+Suppose we have a list of length-$(n - 1)$ nullifiable sets. This list
+could be results from an earlier search, or it could be wildly
+incomplete, just as long as we have nullifiable sets to work with. If
+for each nullifiable set $S'$ in that list we enumerate
+$E_\text{sup}[S']$ and $E_\text{mut}[S']$, we will have created a huge
+list of nullifiable sets in our search space. We can thus mark them off
+as being nullifiable in our target record.
+
+How does the complexity of running such a process compare to brute-force
+testing by the reductive approach? Consider a case where $M_\text{min} =
+M_\text{max} = m$. If we were to test each one, that'd be like running a
+recursive process over $\binom{m - 1}{n - 1}$ total sets, where we need
+to recursively enumerate contractions all the way down to some base
+case. On the other hand, if previously we'd enumerated nullifiable sets
+with maximum $m$ but length $n - 1$, this expansive approach would have
+us running two basic iterative processes over now $\binom{m - 1}{n - 2}$
+sets. Not only is the number of sets substantially less, but the
+complexity of the process we repeatedly execute is hugely improved.
+
+It is important to note however that any remaining unmarked sets would
+still require testing, as we have not proved they are innullifiable. So
+we still do need to use our reductive testing method. It is just a
+question of how much we've eliminated from having to test. Later we will
+show data pertaining to the effectiveness of these methods in terms of
+how much of the search space they eliminate.
+
+\subsection{Ideal Strategy}
+
+In general applying any of the methods described above to known results
+is efficient in cutting down on the list of sets to be tested. However,
+there will still be a great deal of repetitive work, as a given set can
+be a superset or mutation of probably several smaller nullifiable sets.
+We also cannot avoid doing a full exhaustive test after all our
+expansive methods. We want to maximize the efficiency of our method to
+avoid repetitive work, and it would be nice to be able to reason about
+what kind of state our target record is left in.
+
+Recall that a set $S$ is nullifiable if and only if there exists a
+precarious $S_A \subseteq S$. Note that $S_A$ can be of any size up to
+$n$. This suggests that applying expansion methods on precarious sets
+only could be just as effective as applying them more broadly on a
+larger collection of nullifiable sets.
+
+What will really make a difference here is the fact that there are so
+many fewer precarious sets than nullifiable sets, and we'd save a great
+deal of work by focusing our expansion methods on them as opposed to the
+much larger space of nullifiable sets. Later we will present data on the
+counts of precarious sets, and we will see, for $n > 3$, there are often
+many orders of magnitude fewer precarious sets than nullifiable sets in
+a given range.
+
+\subsubsection{Requirements}
+
+To use the strategy we're about to describe, we require that for all $k
+: 3 \le k < n$, we have a complete list of precarious sets of length $k$
+ranging in maximum value up to $M_\text{max}$, which we will call $P_k$.
+We can ignore $k = 1$ and $k = 2$ as those are trivial cases.
+
+\subsubsection{Supersets of Precarious Sets}
+
+We already have no supersets of length-$1$ and length-$2$ precarious
+sets in our search space. We will now extend that to any set length,
+eliminating all supersets of precarious sets from the target record.
+
+\begin{step}
+    For all $k : 3 \le k < n$ and all sets $S' \in P_k$, generate
+    $E_\text{sup}[S']$ and mark off all sets therein as `superset' in
+    the target record.
+    \label{step:one}
+\end{step}
+\begin{stat}
+    A set $S$ is marked as `superset' in the target record if and only
+    if there exists a precarious $S_A \subset S$.
+    \label{stat:oneSuper}
+\end{stat}
+\begin{proof}
+    By the Step \ref{step:one} process, $S$ is marked as `superset' if
+    and only if there exists some $S' \in P_k$ for some $k : 3 \le k <
+    n$ such that $S \in E_\text{sup}[S']$. By Remark \ref{rem:sup} and
+    the definition of $P_k$, we can say this is true if and only if
+    there exists a precarious set $S' : \max S' < M_\text{max}$ of some
+    length $k : 3 \le k < n$ such that $S' \subseteq S$. But since $\max
+    S < M_\text{max}$, it is implied from $S' \subseteq S$ that $\max S'
+    < M_\text{max}$. Furthermore, $3 \le k$ is implied from the fact
+    that $S$ is a proper set of positive integers, since there can be no
+    precarious subsets of length $1$ or $2$. Finally, $k < n$ is the
+    same as saying $S'$ must be a proper subset, so $S$ is marked as
+    `superset' if and only if there exists a precarious set $S' \subset
+    S$.
+\end{proof}
+\begin{inv}
+    Given a set $S$ is unmarked in the target record, $S$ is nullifiable
+    if and only if $S$ is precarious.
+    \label{inv:one}
+\end{inv}
+\begin{proof}
+    Consider a set $S$ in the search space that is unmarked in the
+    target record. By Theorem \ref{thm:nullifPrecSub}, $S$ is
+    nullifiable if and only if there exists a precarious $S_A \subseteq
+    S$. But State \ref{stat:oneSuper} tells us that since $S$ is
+    unmarked, $S$ has no precarious proper subset $S_A \subset S$.
+    Evidently, $S$ is nullifiable if and only if $S$ is itself
+    precarious.
+\end{proof}
+
+All we need to do is ascertain the remaining sets' bisectability.
+Everything left is either precarious or innullifiable, and the property
+of bisectability can divide these out. However, before we go straight
+into reductive testing, we can still make use of our comprehensive list
+of precarious sets.
+
+\subsubsection{Precarious Contractions}
+
+\begin{thm}
+    If $S$ is precarious or innullifiable and $|S| > 1$, then all
+    nullifiable first-order contractions of $S$ are precarious.
+    \label{thm:precContr}
+\end{thm}
+\begin{proof}
+    We first consider the case of $S$ being precarious. This means that
+    there cannot exist an $S_A \subset S$ that is nullifiable.
+
+    We will suppose that there exists an mset $S^*$, a nullifiable
+    first-order contraction of $S$ that is not precarious. Under this
+    supposition, we can say that there exists some $S^*_A \subset S^*$
+    that is nullifiable. By Lemma \ref{lem:subset}, we can say that
+    $S^*_A$ is a first- or zero-order contraction of some $S_A \subset
+    S$. Then Theorem \ref{thm:nullifContr} tells us that since the
+    contraction $S^*_A$ is nullifiable, $S_A$ must also be nullifiable.
+
+    Under the supposition, we can see we must have a nullifiable $S_A
+    \subset S$. But from our earlier reasoning, we know we cannot have a
+    nullifiable $S_A \subset S$. This contradiction indicates our
+    supposition was wrong, meaning all nullifiable first-order
+    contractions of $S$ are precarious.
+
+    On the other hand, if we consider $S$ is innullifiable, then by
+    Theorem \ref{thm:nullifContr} we know it cannot have any nullifiable
+    first-order contractions, so any statement about all nullifiable
+    first-order contractions of $S$ must be true.
+\end{proof}
+\begin{cor}
+    Given $S$ is precarious or innullifiable and $|S| > 1$, $S$ is
+    precarious if and only if there exists a precarious mset $S^*$ that
+    is a first-order contraction of $S$.
+    \label{cor:precNullifContr}
+\end{cor}
+\begin{proof}
+    We know that $S$ is precarious if and only if it is nullifiable.
+    Theorem \ref{thm:nullifContr} tells us that $S$ is nullifiable if
+    and only if there exists a nullifiable set $S^*$ that is a
+    first-order contraction of $S$. Finally, Theorem \ref{thm:precContr}
+    tells us that this $S^*$, if it exists, must be precarious.
+\end{proof}
+
+Per Invariant \ref{inv:one}, any unmarked $S$ will either be precarious
+or innullifiable. Corollary \ref{cor:precNullifContr} now links the
+precarity of $S$ to the existence of some precarious first-order
+contraction $S'$. So we can separate precarious sets from innullifiable
+sets by checking if such an $S'$ exists. We can do some of this work
+expansively.
+
+\subsubsection{Mutations of Precarious Sets}
+
+We will now select some subset of $P_{n - 1}$, the length-$(n - 1)$
+precarious sets. In principle it could be anything, but for our purposes
+we will require that subset be all the precarious sets whose maximum
+value is between some $M'_\text{min}$ and $M'_\text{max}$, inclusive.
+It's best if this interval at least contains the interval our search
+space uses, $M_\text{min}$ to $M_\text{max}$. We call this subset
+$P_\text{src}$.
+
+\begin{step}
+    For all sets $S' \in P_\text{src}$, generate $E_\text{mut}[S']$ and
+    mark off all sets therein as `bisectable' in the target record.
+    \label{step:two}
+\end{step}
+\begin{stat}
+    If a set $S$ is marked `bisectable' in the target record, it is
+    bisectable.
+    \label{stat:twoBisect}
+\end{stat}
+\begin{proof}
+    $S$ must be in $E_\text{mut}[S']$ for some $S' \in P_\text{src}$. As
+    $S'$ is precarious, and thus bisectable by Lemma
+    \ref{lem:precBisect}, Remark \ref{rem:mutBisect} provides that all
+    sets in $E_\text{mut}[S']$, including $S$, are bisectable.
+\end{proof}
+\begin{inv}
+    Given a set $S$ is unmarked in the target record, $S$ is nullifiable
+    if and only if there exists a precarious mset $S^* : \max S^* <
+    M'_\text{min} \vee \max S^* > M'_\text{max}$ that is a first-order
+    contraction of $S$.
+    \label{inv:two}
+\end{inv}
+\begin{proof}
+    Invariant \ref{inv:one} tells us that the unmarked set $S$ is either
+    precarious or innullifiable. Corollary \ref{cor:precNullifContr}
+    then says that $S$ is precarious if and only if there exists a
+    precarious mset $S^*$ that is a first-order contraction of $S$.
+
+    Since $S$ is unmarked, by the Step \ref{step:two} procedure, $S
+    \notin E_\text{mut}[S']$ for any $S' \in P_\text{src}$. By Remark
+    \ref{rem:mut}, therefore, any such $S'$ is not a first-order
+    contraction of $S$. So no precarious set $S'$ with maximum value $m
+    : M'_\text{min} \le m \le M'_\text{max}$ is a first-order
+    contraction of $S$, and thus the precarious first-order contraction
+    $S^*$, if it exists, must have its maximum outside this range.
+\end{proof}
+
+We've not fully used our list of precarious sets for this, unless we
+chose $M'_\text{min} = 0$ and $M'_\text{max} = M_\text{max}$. We will
+see later that it's not actually all that helpful to expand
+$P_\text{src}$ to this entire $P_{n - 1}$, and better to just start with
+the final phase of this process, which is to manually test remaining
+sets.
+
+\subsubsection{Reductively Testing the Remaining Sets}
+
+We must now individually test any remaining sets' nullifiability
+reductively. However, because we've already dealt with precarious
+subets, we do not have to use our full general test, and instead can use
+the simplified precarity test.
+
+\begin{step}
+    For all sets $S$ unmarked in the search space, apply Algorithm
+    \ref{alg:1ord} to generate all first-order contractions of $S$. For
+    each such contraction, $S'$, if $\max S' < M'_\text{min} \vee \max
+    S' > M'_\text{max}$, then apply Algorithm \ref{alg:prec} to test its
+    precarity. If the test returns that $S'$ is precarious, we mark off
+    $S$ as `bisectable' in the target record.
+    \label{step:three}
+\end{step}
+\begin{stat}
+    If a set $S$ is marked as `bisectable' in the target record, it
+    is bisectable.
+    \label{stat:threeBisect}
+\end{stat}
+\begin{proof}
+    $S$ could have been marked `bisectable' in either Step
+    \ref{step:two} or \ref{step:three}. If it was Step \ref{step:two},
+    then by State \ref{stat:twoBisect}, it is bisectable. Otherwise, $S$
+    must be precarious, as Algorithm \ref{alg:prec} returned that
+    result, and by Lemma \ref{lem:precBisect}, $S$ must be bisectable.
+\end{proof}
+\begin{inv}
+    Given a set $S$ is not marked as `superset' in the target record, it
+    is precarious if it is marked as `bisectable,' and innullifiable
+    otherwise.
+    \label{inv:three}
+\end{inv}
+\begin{proof}
+    If $S$ is marked as `bisectable,' State \ref{stat:threeBisect} tells
+    us that it is bisectable, and therefore nullifiable. Then Invariant
+    \ref{inv:one} tells us that if $S$ is nullifiable, then $S$ is
+    precarious.
+
+    If $S$ is not marked as `bisectable,' then by Step
+    \label{step:three}, any mset $S'$ that is a first-order contraction
+    of $S$ subject to $\max S' < M'_\text{min} \vee \max S' >
+    M'_\text{max}$ must have been decided non-precarious by Algorithm
+    \ref{alg:prec}. So if the test requirements are met, then by
+    Invariant \ref{inv:two}, since no such precarious $S'$ exists, $S$
+    must be innullifiable.
+
+    As to the test requirements, Invariant \ref{inv:one} lets us apply
+    Theorem \ref{thm:precContr} to $S$, which says that if any
+    first-order contraction $S'$ is nullifiable, $S'$ is precarious,
+    meaning there does not exist a precarious $S_A' \subset S'$, fitting
+    the requirements for Algorithm \ref{alg:prec} to test $S'$.
+\end{proof}
+
+We now have separated out all innullifiable sets, as well as all
+precarious sets, from all the other sets in our search space. Not only
+do we have our innullifiable set results, but we also have precarious
+sets we may use in a future search for length-$(n + 1)$ innullifiable
+sets.
+
+\subsection{Implementation}
+
+The algorithm described has been implemented as a C program.
+Specifically, it uses version C17 and runs on POSIX systems.
+
+\subsubsection{Set Records}
+
+Set records are implemented as simple memory arrays, with each set in
+the search space being addressed by its lexicographic order from the
+start. One byte of memory is allocated per set, allowing for eight bits
+of information to be stored.
+
+% TODO: diagram of this as an array indexed by lexicographic index
+
+\end{document}

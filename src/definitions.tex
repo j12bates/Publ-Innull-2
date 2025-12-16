@@ -1,0 +1,384 @@
+\documentclass{article}
+\usepackage[letterpaper, margin=1in]{geometry}
+\usepackage{amssymb, amsmath, amsthm, amsfonts}
+\pdfpagewidth=\paperwidth
+\pdfpageheight=\paperheight
+
+\newtheorem{lem}{Lemma}[section]
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{cor}{Corollary}[thm]
+
+\theoremstyle{definition}
+\newtheorem{defn}{Definition}
+
+\begin{document}
+\setcounter{section}{1}
+
+\section{Definitions}
+
+In this paper, we use the notion of a \textbf{multiset}, which extends
+sets by allowing elements to have \textit{multiplicities}. Consider $S =
+\{a, b, b\}$, with $a \neq b$. We can say that in $S$, the value $b$ has
+multiplicity $2$, while $a$ has multiplicity $1$. In a sense $b$ is in
+$S$ twice, so we can say $b \in^2 S$. The cardinality (or length) of $S$
+is just the sum of all elements' multiplicities, so $|S| = 3$ in this
+case. In the case of a `for all' statement, we will consider each
+element as many times as its multiplicity, as if they're all separate.
+
+We can define multiset addition. Given that a particular element $a$ has
+multiplicity $n_1$ in $S_1$ and multiplicity $n_2$ in $S_2$, it will
+have multiplicity $n_1 + n_2$ in the multiset $S_1 + S_2$. Thus the
+cardinality $|S_1 + S_2|$ is just the sum of cardinalities $|S_1| +
+|S_2|$. In this paper we will often use the term \textbf{length} short
+for cardinality.
+
+Unfortunately we'll have to be a bit loose with our use of the term
+\textit{subset}. For our purposes we will generalize to multisets, so
+the statement $S_A \subseteq S$ means for any element $a$ in $S_A$, if
+its multiplicity in $S_A$ is $n$, then its multiplicity in $S$ is
+greater than or equal to $n$.
+
+In this paper we will exclusively be considering finite collections of
+non-negative integers, which we will sometimes call \textbf{counting
+numbers}. We will call a finite multiset of counting numbers an
+\textbf{mset}. Additionally, we may also consider a finite
+\textit{proper set} of \textit{strictly positive} integers, which we
+will sometimes call a \textbf{combination}.
+
+\subsection{Constructable Expressions}
+
+\begin{defn}
+    A \textbf{legal arithmetic expression} constructed from an mset $S$
+    is one who can be written down using each value element in $S$
+    exactly as many times as its corresponding multiplicity, the four
+    fundamental operations, and brackets, and who at no step during
+    evaluation deals with a non-counting number operation result.
+\end{defn}
+
+For example, from the set $\{a, b, c, d\}$, we can construct expressions
+like $a + b - c + d$ (only if $c \le a + b$), $a \times (b + c) - d$
+(again only when the subtraction is valid), and even $(d - c) \div a +
+b$ (once again, only if it subtracts and divides nicely). What we cannot
+construct are things like $a \times a + b + c + d$, since it uses $a$
+twice when it has a multiplicity of only one, or $a + c + d$, since $b$
+is left unused.
+
+% TODO: why aren't we allowing negative operation results? briefly
+% mention how requiring divisibility might make a difference even with
+% integer targets. but literally it'd just be too much and break our
+% whole system later on.
+
+We will now rigorously build the set of all legal arithmetic expressions
+one can construct from an mset $S$, which we will call $X[S]$.
+
+We will start with trivial and base cases:
+\begin{align}
+    \label{eq:xnull} X[\emptyset] & = \emptyset \\
+    \label{eq:xsing} X[\{A\}] & = \{A\} \\
+    \label{eq:xbi} X[\{A, B\}] & = \{A + B, B - A, A \times B\} \cup
+            \{k \mid B = kA, k \in \mathbb{N}, A \neq 0\}, A \le B
+\end{align}
+
+To generally build larger cases, we will make no assumptions about the
+underlying structure of the operations. The operations are binary,
+meaning they are between two operands. An expression always has a final
+operation, one that takes precedence over all the others. What this
+means is we can consider any arbitrary expression as an operation
+between two operands, where those operands are themselves expressions,
+$P$ and $Q$. These expressions must be constructed from some msets of
+their own, which we call $S_P$ and $S_Q$. Finally, saying each value in
+$S$ is used exactly one time is to say each value in $S$ must be in
+either $S_P$ or $S_Q$ but not both, or $S = S_P + S_Q$.
+
+The following rule describes what expression values are in $X[S]$ for a
+general $S$ of any length:
+\begin{equation}
+    X[S] = \{C\ \mid\ C \in X[\{P, Q\}],\ P \in X[S_P],\ Q \in X[S_Q],\
+            S = S_P + S_Q\}
+    \label{eq:xany}
+\end{equation}
+
+\subsection{Arithmetic Nullifiability}
+
+\begin{defn}
+    An mset $S$ is \textbf{nullifiable} if it is possible to construct a
+    zero-evaluating expression from $S$, meaning $0 \in X[S]$. If such
+    an expression does not exist, we call $S$ \textbf{innullifiable}.
+\end{defn}
+
+For example, sets like $\{2, 5, 13, 23\}$ and $\{3, 5, 8, 9\}$ are
+nullifiable since $2 \times 5 - (23 - 13) = 0$ and $(8 - 3 - 5) \times 9
+= 0$. On the other hand, sets like $\{1, 5, 7, 10\}$ are
+\textit{innullifiable}.
+
+We shall now turn our attention to a few important cases of nullifiable
+sets, starting with supersets of nullifiable sets.
+
+\begin{thm}
+    If $S \supseteq S_A$ and $S_A$ is nullifiable, then $S$ is
+    nullifiable.
+    \label{thm:nullifSuper}
+\end{thm}
+\begin{proof}
+    If $S = S_A$, this is trivially true.
+
+    Otherwise we can let $S_B$ be a nonempty set such that $S = S_A +
+    S_B$. We know $0 \in X[S_A]$, so we may let $A = 0$. No matter what
+    $B$ in the nonempty $X[S_B]$ we choose, we have that $A \times B = 0
+    \times B = 0$ is in $X[S]$, and thus $S$ is nullifiable.
+\end{proof}
+
+Essentially, if we only need \textit{some} of the elements in $S$ to
+write down an expression that evaluates to zero, then we can do whatever
+we want with the remaining values and just multiply our zero onto that.
+
+If we were asking for expressions that evaluate to some other number,
+then it wouldn't be so simple, as our definition stipulates that each
+element be used as many times as its multiplicity. We can't skip on
+elements. So this is a special property for zero-evaluating expressions.
+
+\begin{cor}
+    If $0 \in S$, then $S$ is nullifiable.
+\end{cor}
+\begin{proof}
+    Let $S_A = \{0\}$. From this set we can only write down the trivial
+    zero-evaluating expression $0$, so $S_A$ is nullifiable. We know $S
+    \supseteq S_A$, so $S$ must also be nullifiable.
+\end{proof}
+
+\begin{cor}
+    If there exists a value $a$ such that $a \in^2 S$, then $S$ is
+    nullifiable.
+\end{cor}
+\begin{proof}
+    Let $S_A = \{a, a\}$. From this set we can construct the expression
+    $a - a$. Since this is zero-evaluating, $S_A$ is nullifiable. We
+    know $S \supseteq S_A$, so $S$ must also be nullifiable.
+\end{proof}
+
+What we have shown is that all msets who contain zero or a value with
+multiplicity greater than one are automatically nullifiable. That means
+an innullifiable mset must be a proper, ordinary set of nonzero counting
+numbers.
+
+\subsection{Conditions for a Zero-Evaluating Expression}
+
+We know all our set elements and legal expressions evaluate to counting
+numbers, and we can use this fact to make some deductions about how a
+final expression could equal zero. We will consider an expression that
+operates between values $A$ and $B$, with $A \le B$.
+
+First, there are cases where already having a zero element or expression
+will give us a zero expression. When $A = 0$, $A \times B = 0$. $A$ is
+constrained to be less than or equal to $B$, so we could technically
+also have $B = 0$ and then $A + B = A - B = 0$. We cannot have $B \div A
+= 0$, though. So when $A = 0$, our expression may be zero. If $A$ is
+nonzero, then adding, multiplying, or dividing the two counting numbers
+will not give zero. However, subtraction will work in the case where $A
+= B$.
+
+\begin{thm}
+    Given that $|S| > 1$, an mset $S$ is nullifiable if and only if
+    there exist msets $S_A$ and $S_B$ such that $S = S_A + S_B$, and
+    there exist values $A \in X[S_A]$ and $B \in X[S_B]$ such that $A =
+    B$ or $A = 0$.
+    \label{thm:conds}
+\end{thm}
+\begin{proof}
+    For one direction, if we assume that $S_A$ and $S_B$ exist as
+    described such that $A = B$ or $A = 0$ for some $A \in X[S_A]$ and
+    $B \in X[S_B]$, we can see that either $A - B = 0$ or $A \times B =
+    0$, and this fits the definition for $0$ being in $X[S]$, meaning
+    $S$ is nullifiable.
+
+    For the other direction, we will actually take and prove the
+    contrapositive, namely that if $S$ is such that it is impossible to
+    choose msets $S_A$ and $S_B$ and from those an $A$ and $B$ such that
+    $A = B$ or $A = 0$, then $S$ cannot be nullifiable.
+
+    We will consider completely arbitrary nonempty msets $S_A$ and
+    $S_B$, which must exist since $|S| > 1$, and arbitrary expression
+    values $A$ and $B$. We know that $A$ and $B$ are both counting
+    numbers, and therefore positive since they cannot be zero. We also
+    know they cannot equal. We arbitrarily choose $A < B$.
+
+    Our expression could be one of four things: $A + B$, which is
+    definitely positive; $B - A$, which is positive since $A < B$; $A
+    \times B$, which is also certainly positive; or $B \div A$, which,
+    if it exists, could not be zero as that would imply $B = 0$. Per the
+    definition of $X[S]$ in \eqref{eq:xany}, these are the only things
+    an expression could be.
+
+    So we have shown that for \textit{any} two expressions $A$ and $B$
+    that could make up a final expression, it is impossible to write a
+    zero-evaluating one under the imposed criteria on $S$. This means
+    $S$ cannot be nullifiable. We have proven the contrapositive and
+    thus the second direction of the theorem.
+\end{proof}
+
+\subsection{Bisectable Sets}
+
+We often see with nullifiable sets that there is a nullifying expression
+using only a subset of the values to obtain zero, and the rest are
+simply multiplied on. For example, the set $\{4, 5, 12, 20, 21\}$ can be
+nullified by $(20 - 4 \times 5) \times 12 \times 21$, where it's only
+the 4, 5, and 20 that really matter. In fact it doesn't matter that $12$
+or $21$ are in the set, and they could be replaced with any other values
+and the set would remain nullifiable.
+
+If we get rid of these `spare' values, we obtain the set $\{4, 5, 20\}$,
+which is nullifiable all by itself. In fact we could also write the set
+$\{4, 5, 20, 21\}$, which can be nullified by the expression $(5 - 4) -
+(21 - 20)$, again using every value purely towards obtaining a zero.
+
+Notice that the pattern here is that in these cases we can bisect the
+set in such a way that we can construct expressions from each part that
+evaluate to identical values. For $S = \{4, 5, 20, 21\}$, we can bisect
+into sets $S_A = \{4, 5\}$ and $S_B = \{20, 21\}$, and from those
+construct like-evaluating expressions $A = 5 - 4 = 1$ and $B = 21 - 20 =
+1$. If we can do this, we can nullify the set.
+
+\begin{defn}
+    An mset $S$ is called \textbf{bisectable} if there exist nonempty
+    msets $S_A$ and $S_B$ such that $S = S_A + S_B$ and that there
+    exists a value $T$ such that $T \in X[S_A]$ and $T \in X[S_B]$.
+\end{defn}
+\begin{lem}
+    If $S$ is bisectable, then it is nullifiable.
+\end{lem}
+\begin{proof}
+    We will show that $0 \in X[S]$ according to \eqref{eq:xany}. If we
+    let $S_P = S_A$ and $S_Q = S_B$, then we have $S = S_P + S_Q$, and
+    we have $T \in X[S_P]$ and $T \in X[S_Q]$. Because $T - T = 0$, we
+    know that $0 \in X[T, T]$, and therefore $0 \in X[S]$, meaning $S$
+    is nullifiable.
+\end{proof}
+\begin{lem}
+    Given that $S$ is bisectable, if $|S| = 2$, then $S = \{T, T\}$ for
+    some value $T$.
+    \label{lem:bisectDupl}
+\end{lem}
+\begin{proof}
+    Supposing $|S| = 2$, we may arbitrarily let $S = \{A, B\}$, and let
+    $S_A = \{A\}$, $S_B = \{B\}$. Since these are singleton sets, by
+    \eqref{eq:xsing}, $X[S_A] = S_A = \{A\}$ and $X[S_B] = S_B = \{B\}$.
+    Because $S$ is bisectable, there must exist a value $T$ such that $T
+    \in X[S_A]$ and $T \in X[S_B]$, so it must be that $T = A$ and $T =
+    B$, and thus $S = \{T, T\}$.
+\end{proof}
+
+We can think of bisectable sets as being able to construct a
+zero-evaluating expression that uses all elements in a nontrivial way,
+where no value is simply multiplied by zero. In other words, the
+condition $A = B$ would be possible. It may be that not all the set's
+zero-evaluating expressions follow this pattern, but it is guaranteed
+that at least one does.
+
+\subsection{Precarious Sets}
+
+We can also have cases where there are \textit{never} any spare values,
+where there is no already-nullifiable subset of $S$.
+
+\begin{defn}
+    A nullifiable mset $S$ is called \textbf{precarious} if there is no
+    proper subset of $S$ that is nullifiable.
+\end{defn}
+% TODO: make this theorem/corollary
+\begin{lem}
+    Given $S$ is precarious, $|S| = 1$ if and only if $0 \in S$, and if
+    $|S| > 1$ then $S$ is bisectable.
+    \label{lem:precBisect}
+\end{lem}
+\begin{proof}
+    We know the only nullifiable singleton set is $\{0\}$, so if $|S| =
+    1$ and $S$ is precarious, then it can only be that $S = \{0\}$. And
+    on the other hand, if $0 \in S$, then if $|S|$ were greater than $1$
+    then we'd have $\{0\} \subset S$, a nullifiable proper subset,
+    meaning $S$ couldn't be precarious.
+
+    For $|S| > 1$, since $S$ is nullifiable, Theorem \ref{thm:conds}
+    tells us that there must exist sets $S_A$ and $S_B$ such that $S =
+    S_A + S_B$, and values $A \in X[S_A]$ and $B \in X[S_B]$ such that
+    $A = B$ or $A = 0$.
+
+    We know that both $S_A$ and $S_B$ are nonempty, so $S_A \subset S$.
+    Because of this, and the fact that $S$ is precarious, any $S_A$ we
+    choose cannot be nullifiable. This means any choice of $A \in
+    X[S_A]$ cannot possibly be $0$, so by Theorem \ref{thm:conds} it
+    must be that $A = B$ for some $B \in X[S_B]$. Therefore, we can let
+    $T = A = B$ and say that $T \in X[S_A]$ and $T \in X[S_B]$. This
+    means $S$ fits the definition of a bisectable set.
+\end{proof}
+\begin{lem}
+    Given $S$ is precarious, if $|S| = 1$ then $S = \{0\}$, and if $|S|
+    = 2$ then $S = \{T, T\}$ for some value $T$.
+    \label{lem:smallPrec}
+\end{lem}
+\begin{proof}
+    If $|S| = 1$, then by Lemma \ref{lem:precBisect}, $0 \in S$, so it
+    can only be that $S = \{0\}$.
+
+    If $|S| = 2$, then by Lemma \ref{lem:precBisect}, $S$ is bisectable.
+    Then by Lemma \ref{lem:bisectDupl}, it must be that $S = \{T, T\}$
+    for some value $T$.
+\end{proof}
+
+We've defined precarious msets to have no nullifiable subsets, meaning
+they're a kind of minimal nullifiable set, containing no more values
+than necessary. It would stand to reason that every nullifiable set has
+a precarious subset, as we can just take values away until the set is
+precarious. We will prove this fact both ways now.
+
+\begin{thm}
+    An mset $S$ is nullifiable if and only if there exists a precarious
+    mset $S_A \subseteq S$.
+    \label{thm:nullifPrecSub}
+\end{thm}
+\begin{proof}
+    We will complete one direction of the proof by assuming $S$ is
+    nullifiable. We will suppose that there is no such $S_A \subseteq S$
+    that is precarious.
+
+    Under this supposition, then $S$ is not precarious, and there exists
+    an $S_1 \subset S$ that is nullifiable. Per our supposition, we can
+    say that $S_1$ also is not precarious, so we can recursively apply
+    the same argument. For any $k$, since $S_k$ is nullifiable but not
+    precarious, there must exist an $S_{k + 1} \subset S_k$ that is
+    nullifiable.
+
+    The problem emerges when our $S_k$ is forced to be a singleton set,
+    which it will eventually be as we're recursively taking proper
+    subsets of a finite set. Again we must say there exists a proper
+    subset that is nullifiable, but the empty set, being the sole proper
+    subset of $S_k$, is not nullifiable, so we have a contradiction.
+
+    This means our initial supposition must have been false, and a
+    precarious $S_A \subseteq S$ exists. This completes the first
+    direction of the proof.
+
+    For the second direction, we assume a precarious mset $S_A \subseteq
+    S$ exists, and from here we need only deduce that $S_A$ is
+    nullifiable (by definition) to apply Theorem \ref{thm:nullifSuper},
+    making it absolutely clear that $S$ is nullifiable.
+\end{proof}
+\begin{cor}
+    Given $0 \notin S$, the mset $S$ is nullifiable if and only if there
+    exists a bisectable $S_A \subseteq S$.
+    \label{cor:nullifBisectSub}
+\end{cor}
+\begin{proof}
+    Theorem \ref{thm:nullifPrecSub} tells us that $S$ being nullifiable
+    is the same as saying there exists a precarious mset $S_A \subseteq
+    S$. From $0 \notin S$ it follows that $0 \notin S_A$, and so Lemma
+    \ref{lem:precBisect} tells us that $|S_A| > 1$, and indeed that
+    $S_A$ must therefore be bisectable.
+\end{proof}
+
+We can see that the property of nullifiability is determined entirely by
+precarious subsets. And with one exception, they have the property of
+bisectability. However, bisectability is a much easier property to test
+for, as testing whether a set is precarious involves checking if any
+subset is nullifiable. For this reason, we will now develop a test for
+bisectability.
+
+\end{document}

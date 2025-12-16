@@ -1,0 +1,618 @@
+\documentclass{article}
+\usepackage[letterpaper, margin=1in]{geometry}
+\usepackage{amssymb, amsmath, amsthm, amsfonts}
+\usepackage{tikz, pgfplots, pgfplotstable, xcolor, xintexpr}
+\pdfpagewidth=\paperwidth
+\pdfpageheight=\paperheight
+
+\newtheorem{lem}{Lemma}[section]
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{cor}{Corollary}[thm]
+
+\theoremstyle{definition}
+\newtheorem{defn}{Definition}
+
+\begin{document}
+\setcounter{section}{4}
+
+\section{Results}
+
+We will now present results on the occurrence of innullifiable and
+precarious sets.
+
+\subsection{Analytical Results ($n = 3$)}
+
+It turns out that for $n = 3$, we can do pretty well to count
+innullifiable sets analytically. If we're only considering combinations,
+then a set $\{a_1, a_2, a_3\}$ with $0 < a_1 < a_2 < a_3$ is nullifiable
+if and only if it's bisectable, meaning $a_1 + a_2 = a_3$ or $a_1 \times
+a_2 = a_3$. The important fact on which our analysis is based is that
+these two conditions can never both be true. It's a mathematical fact
+that $a + b = a \times b \implies a = b = 2$, so $a_1 + a_2$ and $a_1
+\times a_2$ can never both equal $a_3$ while we're requiring $a_1 <
+a_2$. \\
+
+We want to count the number of nullifiable sets with a given maximum
+value $a_3 = m \ge 3$. We will consider our two cases separately.
+
+For $a_1 + a_2 = m$, we want to know the number of pairs $a_1 < a_2$
+that satisfy this. We can actually take $a_1$ to be any whole number up
+to $m / 2$ and choose $a_2 = m - a_1$, as long as $m$ is not even,
+in which case we will have to stop one whole number before $m / 2$. This
+will give all satisfactory pairs, and the number of them will be
+\[
+    \left\lfloor \frac{m - 1}{2} \right\rfloor
+\]
+
+For $a_1 \times a_2 = m$, the number of pairs $a_1 < a_2$ that solve
+this is based on the factorization of $m$. We can say $m$ has $d(m)$
+divisors, and they come as pairs, so we can let $a_1$ be the smaller
+divisor and let $a_2 = m / a_1$. There are thus $d(m) / 2$ choices, but
+we must be careful to not allow a choice where $a_1 = a_2$, which is
+possible if and only if there are an odd number of divisors, which is to
+say $m$ is a perfect square. We also cannot make the choice of $a_1 = 1$
+as that would make $a_2 = m = a_3$. In total, the number of satisfactory
+pairs for this case comes out to
+\[
+    \left\lfloor \frac{d(m)}{2} \right\rfloor - 1
+\]
+
+Since we can never have both cases satisfied, we can simply add our pair
+counts together to get the total number of length-$3$ nullifiable sets
+with maximum value $m$:
+\[
+    \text{Nullif}_3(m) = \left\lfloor \frac{m - 1}{2} \right\rfloor
+        + \left\lfloor \frac{d(m)}{2} \right\rfloor - 1
+\]
+
+In total, the number of combinations with maximum value $m$ is $\binom{m
+- 1}{2}$, as we're choosing two numbers less than $m$. A set is either
+nullifiable or innullifiable, so the number of length-$3$ innullifiable
+sets with maximum value $m$ is given by:
+\begin{equation}
+    \text{Innull}_3(m) = \binom{m - 1}{2} - \text{Nullif}_3(m)
+    = \frac{(m - 1)(m - 2)}{2} - \left\lfloor \frac{m - 1}{2}
+    \right\rfloor - \left\lfloor \frac{d(m)}{2} \right\rfloor + 1
+    \label{eq:innull_3}
+\end{equation}
+
+\begin{thm}
+    For $m \ge 3$, the count of innullifiable length-$3$ sets is
+    strictly increasing with $m$.
+\end{thm}
+\begin{proof}
+    We want to show that
+    \[
+        \text{Innull}_3(m) < \text{Innull}_3(m + 1)
+    \]
+    for all valid $m$, that is, all $m \ge 3$, as there are no
+    3-combinations without numbers $3$ or above.
+
+    We can expand the sequences by \eqref{eq:innull_3}:
+    \[
+        \frac{(m - 1)(m - 2)}{2}
+        - \left\lfloor \frac{m - 1}{2} \right\rfloor
+        - \left\lfloor \frac{d(m)}{2} \right\rfloor + 1
+        < \frac{m (m - 1)}{2} - \left\lfloor \frac{m}{2} \right\rfloor
+        - \left\lfloor \frac{d(m + 1)}{2} \right\rfloor + 1
+    \]
+    and rearrange to get the polynomials on one side and the similar
+    terms juxtaposed:
+    \[
+        \left\lfloor \frac{m}{2} \right\rfloor - \left\lfloor
+        \frac{m - 1}{2} \right\rfloor + \left\lfloor \frac{d(m + 1)}{2}
+        \right\rfloor - \left\lfloor \frac{d(m)}{2} \right\rfloor
+        < \frac{1}{2} \left( m (m - 1) - (m - 1)(m - 2) \right)
+    \]
+
+    The polynomials simplify to $m - 1$. From here, we may notice that
+    the difference $\lfloor \frac{m}{2} \rfloor - \lfloor \frac{m - 1}
+    {2} \rfloor$ is going to be $0$ if $m$ is odd, or $1$ if $m$ is
+    even. So it is bounded from above by $1$. Additionally, $d(m)$ is
+    bounded from above by $\sqrt{m}$, so we can say the difference
+    $\lfloor \frac{d(m + 1)}{2} \rfloor - \lfloor \frac{d(m)}{2}
+    \rfloor$ is bounded from above by $\frac{d(m + 1)}{2}$, which itself
+    is bounded from above by $\frac{\sqrt{m + 1}}{2}$.
+
+    We may say therefore that the above rearranged inequality would be
+    true as a consequence of the following being true:
+    \[
+        1 + \frac{\sqrt{m + 1}}{2} < m - 1
+    \]
+    which we can rearrange to
+    \[
+        \sqrt{m + 1} < 2m - 4
+    \]
+
+    We can see that the $2m$ term grows faster than the $\sqrt{m + 1}$
+    term. At $m = 4$, this inequality is already true, so we know that
+    it will hold for all $m \ge 4$, and therefore that our sequence is
+    strictly increasing for $m \ge 4$.
+
+    Finally, we can calculate that $\text{Innull}_3(3) = 0$ and
+    $\text{Innull}_3(4) = 2$, so we can conclude that the sequence is
+    strictly increasing for all $m \ge 3$.
+\end{proof}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}
+    \begin{axis}[ybar stacked, restrict x to domain=4:12, xtick=data,
+        legend pos=north west,
+        xlabel={$n = 3$ Combination Maximum Value}, ylabel={Set Count}]
+        \addplot+[ybar, fill=blue!40] table[col sep=comma, x index=0, y index=2]
+            {data/N3.txt};
+        \addlegendentry{Innullifiable Sets}
+        \addplot+[ybar, fill=red!40] table[col sep=comma, x index=0,
+            y expr=\thisrowno{1} - \thisrowno{2}] {data/N3.txt};
+        \addlegendentry{Nullifiable Sets}
+    \end{axis}
+\end{tikzpicture}
+
+\caption{The counts of nullifiable and innullifiable sets for $n = 3$,
+    grouped together by set maximum value $m$. We can see that a
+    majority of 3-sets are in fact innullifiable for any $m \ge 4$.}
+\label{fig:init3}
+\end{figure}
+
+From Figure \ref{fig:init3}, we can see that our innullifiable sets make
+up \textit{most sets}, and so really the reason for the monotonic growth
+is that the total number of combinations with a given maximum value
+quickly increases, while nullifiable sets continually make up a small
+portion of them. Quantitatively, the total count of 3-sets with maximum
+$m$ is $\binom{m - 1}{2} = O(m^2)$, while $\text{Nullif}_3(m) = O(m)$,
+so clearly innullifiable sets will dominate in this case.
+
+\subsection{The Earliest Innullifiable and Precarious Sets}
+
+To learn anything meaningful beyond $n = 3$, we must actually find
+innullifiable sets. For size $n = 4$, we can use our basic top-down
+nullifiability test, as it doesn't generate any recursion for these
+small cases we have developed direct tests for. Sizes $n = 5$ and $n =
+6$ require use of our expansive methods. Incrementing $n$ drastically
+widens the space of sets needed to search to find any innullifiable
+examples, and increases the complexity of the methods needed to find
+them. We've been able to tackle up to $n = 8$ in our implementation.
+
+\subsubsection{Minimum Cases}
+
+\begin{figure}
+\centering
+\begin{tabular}{r|r|r}
+    $n$ & Minimum Innullifiable, $\mathbf{m_n}$  & Lex. Idx. \\ \hline
+    3   & 1 \quad 2 \quad \textbf{4}                                & 1 \\
+    4   & 1 \quad 4 \quad 6 \quad \textbf{8}                        & 48 \\
+    5   & 7 \quad 11 \quad 12 \quad 13 \quad \textbf{15}            & 2 813 \\
+    6   & 16 \quad 17 \quad 18 \quad 25 \quad 29 \quad \textbf{32}  & 846 002 \\
+    7   & 1 \quad 38 \quad 55 \quad 59 \quad 65 \quad 71 \quad \textbf{79}  & $2.78 \times 10^9$ \\
+    \textcolor{blue}{[unconfirmed]} 8
+        & \textcolor{blue} {87 \quad 105 \quad 132 \quad 137 \quad 146 \quad 157 \quad 179
+        \quad \textbf{194}}
+        & \textcolor{blue} {$4.22 \times 10^{13}$} \\
+\end{tabular}
+
+\caption{The minimum innullifiable sets for $n$ up to $8$. Maxima for
+    these minimum cases are bolded. \textbf{The unconfirmed case will be
+    verified in a later draft of this paper.}}
+
+\label{fig:mininnull}
+\end{figure}
+
+Our search space is in lexicographic order, so for a given size $n$, the
+very first innullifiable set we come across in this order has the
+smallest possible maximum value for an innullifiable set of size $n$. We
+call these \textbf{minimum cases} of innullifiable sets, and they are
+shown in Figure \ref{fig:mininnull}. Lists of innullifiable sets beyond
+these minimum cases can be found in the Appendix.
+
+The set maxima, $m_n$, have precedence in the lexicographic ordering
+scheme, with all sets with maximum of say 14 and below coming before
+those with maximum 15. What these minimum cases tell us is that since
+the first innullifiable 5-set has maximum 15, all 5-sets composed of
+numbers 14 and below are necessarily nullifiable.
+
+The indices of these minimum cases illustrate an aspect of the
+complexity growth of this problem. With each increment in $n$, the index
+of the minimum innullifiable set grows substantially, by increasingly
+more orders of magnitude.
+
+\begin{figure}
+\centering
+\begin{tabular}{r|r|r}
+    $n$ & Minimum Precarious, $\mathbf{m_n}$    & Lex. Idx. \\ \hline
+    3   & 1 \quad 2 \quad \textbf{3}                                & 0 \\
+    4   & 3 \quad 4 \quad 5 \quad \textbf{6}                        & 14 \\
+    5   & 5 \quad 8 \quad 10 \quad 11 \quad \textbf{12}             & 781 \\
+    6   & 6 \quad 13 \quad 22 \quad 23 \quad 25 \quad \textbf{27}   & 281 450 \\
+    7   & 19 \quad 29 \quad 35 \quad 39 \quad 42 \quad 59 \quad \textbf{60} & $3.82 \times 10^8$ \\
+\end{tabular}
+
+\caption{The minimum precarious sets for $n$ up to $7$. Maxima for these
+    minimum cases are bolded.}
+
+\label{fig:minprec}
+\end{figure}
+
+We can similarly find minimum cases of precarious sets, shown in Figure
+\ref{fig:minprec}. They have consistently lower maximum set values $m_n$
+than the minimum innullifiable sets do, meaning precarious sets appear
+earlier than innullifiables.
+
+\paragraph{Sequence of Minimal Innullifiable Set Maxima.}
+
+The sequence
+\begin{equation}
+    \{m_n\} = 1,\ 2,\ 4,\ 8,\ 15,\ 32,\ 79,\ \dotsc
+\end{equation}
+gives the smallest possible set maximum of an innullifiable set of
+length $n$. Alternatively, $m_n$ is the largest possible number such
+that any combination composed of values strictly less than it is
+guaranteed to be nullifiable. As of December 2025, this sequence does
+not appear in the OEIS, and neither it nor the minimum cases for $n \ge
+6$ seem to appear in any relevant literature, based on a cursory search.
+
+The analog to this sequence in the Subset-Sum Distinct problem posed by
+Erd\H{o}s could be the Conway-Guy Sequence (A005318), which has a
+closed-form formula.
+
+\subsubsection{Initial Growth of Sets}
+
+\begin{figure}
+\begin{tikzpicture}
+    \begin{axis}[ybar stacked, restrict x to domain=8:16, xtick=data,
+        legend pos=north west,
+        xlabel={$n = 4$ Combination Maximum Value}, ylabel={Set Count}]
+        \addplot+[ybar, fill=blue!40] table[col sep=comma, x index=0, y index=2]
+            {data/4-data.txt};
+        \addlegendentry{Innullifiable Sets}
+        \addplot+[ybar, fill=red!40] table[col sep=comma, x index=0,
+            y expr=\thisrowno{1} - \thisrowno{2}] {data/4-data.txt};
+        \addlegendentry{Nullifiable Sets}
+    \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+    \begin{axis}[ybar stacked, restrict x to domain=15:23, xtick=data,
+        legend pos=north west,
+        xlabel={$n = 5$ Combination Maximum Value}, ylabel={Set Count}]
+        \addplot+[ybar, fill=blue!40] table[col sep=comma, x index=0, y index=2]
+            {data/5-data.txt};
+        \addlegendentry{Innullifiable Sets}
+        \addplot+[ybar, fill=red!40] table[col sep=comma, x index=0,
+            y expr=\thisrowno{1} - \thisrowno{2}] {data/5-data.txt};
+        \addlegendentry{Nullifiable Sets}
+    \end{axis}
+\end{tikzpicture}
+
+\caption{The counts of innullifiable and nullifiable sets for $n = 4, 5$
+    against given set maximum values $m$. Similar to $n = 3$, the count
+    of innullifiable sets typically increases with $m$, but they are no
+    longer a majority across all $m$.}
+
+\label{fig:init45}
+\end{figure}
+
+After the minimum case, more innullifiable sets appear. As we did with
+$n = 3$, we may group together sets by their maximum value and count
+innullifiable and nullifiable sets. Figure \ref{fig:init45} shows this
+relationship. As with $n = 3$, innullifiable set counts tend to increase
+with set maximum $m$. However, comparing the two charts with Figure
+\ref{fig:init3} shows that with larger $n$, the growth of the proportion
+of innullifiable sets slows.
+
+The problem with these analyses is that this metric of set counts
+against maxima is skewed toward higher maxima. To further quantify the
+relationship between occurrence of innullifiable and nullifiable sets,
+we shall move on from grouping sets by maximum value and instead look
+entirely in terms of lexicographic order.
+
+% TODO: a brief note about inconsistencies with growth relating to
+% factorization, and sets containing 2 or 3
+
+% TODO: a subsection about precarious sets, or combine with the one
+% above, just a general 'early sets'
+
+\subsection{Set Density and Asymptotic Dominance}
+
+\newcommand{\makebinomlist}[2]{
+    \foreach \m [count=\i from 0] in #2 {
+        \edef\thisval{\xinttheexpr binomial(\m - 1, #1)\relax}
+        \ifnum\i=0
+            \xdef\binomlist{\thisval}
+        \else
+            \xdef\binomlist{\binomlist,\thisval}
+        \fi
+    }
+}
+
+\begin{figure}
+\begin{tikzpicture}
+    \def\mlist{10, 20, 40, 80}
+    \makebinomlist{4}{\mlist}
+    \begin{axis}[xmode=log, ymin=0, ymax=1, xmin=10, xmax=10000000,
+        xlabel={$n = 4$ Lexicographic Index}, ylabel={Set Density},
+        legend pos=north west,
+        extra x ticks/.expanded={\binomlist}, extra x tick labels/.expanded={\mlist},
+        extra x tick style={ticklabel pos=upper, grid=major, grid style={dashed, cyan},
+        tick style={draw=none}}]
+        \addplot[smooth, blue]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=\thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/N4_insp-innull_qlog.txt};
+        \addlegendentry{Innullifiable Sets}
+        \addplot[smooth,orange]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=\thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/N4_insp-prec_qlog.txt};
+        \addlegendentry{Precarious Sets}
+    \end{axis}
+    \node[anchor=south] at (rel axis cs:0.5,1.05) {Set M-Value};
+\end{tikzpicture}
+\begin{tikzpicture}
+    \def\mlist{100, 160, 250, 400}
+    \makebinomlist{4}{\mlist}
+    \begin{axis}[xmode=log, ymode=log, xmin=1000000,% xmax=200000000,
+        legend pos=north east,
+        xlabel={$n = 4$ Lexicographic Index}, ylabel={Set Density},
+        extra x ticks/.expanded={\binomlist}, extra x tick labels/.expanded={\mlist},
+        extra x tick style={ticklabel pos=upper, grid=major, grid style={dashed, cyan},
+        tick style={draw=none}}]
+        \addplot[smooth, red]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=1 - \thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/N4_insp-innull_qlog.txt};
+        \addlegendentry{Nullifiable Sets}
+        \addplot[smooth, orange]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=\thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/N4_insp-prec_qlog.txt};
+        \addlegendentry{Precarious Sets}
+    \end{axis}
+\end{tikzpicture}
+
+\begin{tikzpicture}
+    \def\mlist{20, 40, 80, 160}
+    \makebinomlist{5}{\mlist}
+    \begin{axis}[xmode=log, ymin=0, ymax=1, xmin=1000, xmax=5000000000,
+        legend pos=north west,
+        xlabel={$n = 5$ Lexicographic Index}, ylabel={Set Density},
+        extra x ticks/.expanded={\binomlist}, extra x tick labels/.expanded={\mlist},
+        extra x tick style={ticklabel pos=upper, grid=major, grid style={dashed, cyan},
+        tick style={draw=none}}]
+        \addplot[smooth, blue]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=\thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/N5-innull-qlog.txt};
+        \addlegendentry{Innullifiable Sets}
+        \addplot[smooth,orange]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=\thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/N5-prec-qlog.txt};
+        \addlegendentry{Precarious Sets}
+    \end{axis}
+    \node[anchor=south] at (rel axis cs:0.5,1.05) {Set M-Value};
+\end{tikzpicture}
+\begin{tikzpicture}
+    \def\mlist{110, 150, 200, 260}
+    \makebinomlist{5}{\mlist}
+    \begin{axis}[xmode=log, ymode=log, xmin=40000000,% xmax=14000000000,
+        legend pos=north east,
+        xlabel={$n = 5$ Lexicographic Index}, ylabel={Set Density},
+        extra x ticks/.expanded={\binomlist}, extra x tick labels/.expanded={\mlist},
+        extra x tick style={ticklabel pos=upper, grid=major, grid style={dashed, cyan},
+        tick style={draw=none}}]
+        \addplot[smooth, orange]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=\thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/N5-prec-qlog.txt};
+        \addlegendentry{Precarious Sets}
+        \addplot[smooth, red]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=1 - \thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/N5-innull-qlog.txt};
+        \addlegendentry{Nullifiable Sets}
+    \end{axis}
+    \node[anchor=south] at (rel axis cs:0.5,1.05) {Set M-Value};
+\end{tikzpicture}
+
+\caption{The density of $n = 4, 5$ innullifiable and precarious sets
+    with respect to lexicographic index, scaled logarithmically. $n = 4$
+    sets on top, $n = 5$ on the bottom. The semi-log plots at left
+    demonstrate the initial growth of innullifiable sets and the peak of
+    precarious sets. The log-log plots at right shows the high-index
+    limit, where nullifiable sets and precarious sets tend towards a
+    density of zero, with precarious sets having smaller density
+    overall. Innullifiable set density is the complement of nullifiable
+    set density. The data used in this plot was taken by bucketing
+    lexicographic indices in intervals that scale logarithmically, with
+    four buckets corresponding to a doubling in the index (scale ratio
+    $2^{1/4}$).}
+
+\label{fig:density45}
+\end{figure}
+
+We now quantify the occurrence of innullifiable and precarious sets
+in terms of their density with respect to lexicographic index. Figure
+\ref{fig:density45} plots this density, and demonstrates that for $n =
+4$ and $n = 5$, innullifiable sets still eventually dominate for high
+enough lexicographic index. While precarious sets appear earlier than
+innullifiable ones, they do not come anywhere close to dominating, and
+in fact they eventually decay in their density.
+
+Furthermore, the high-index log-log plots suggest that the densities of
+both precarious and overall nullifiable sets have a limiting value of
+zero, and therefore the density of innullifiable sets limits on one. For
+large enough index, practically every set is guaranteed to be
+innullifiable. Innullifiable sets are asymptotically dominant.
+
+\subsection{Effectiveness of Expansion Methods}
+
+We now use data to investigate the effectiveness of the methods we laid
+out in Section 4. Specifically, we will look at eliminations done by our
+expansive methods. Whatever sets aren't eliminated will have to manually
+be tested, so it's useful to eliminate as many as possible. We ascertain
+how well our process does in this regard.
+
+To do this, we let our search space be $n = 6$ sets with maximum values
+up to $m = 80$. We create a target record for this space, and
+iteratively apply expansion methods to observe the eliminations.
+
+\subsubsection{Precarious Superset Expansion}
+
+\begin{figure}
+\begin{tikzpicture}
+    \def\mlist{28, 40, 60}
+    \makebinomlist{6}{\mlist}
+    \begin{axis}[xmode=log, ymin=0, ymax=1, xmin=100000, xmax=200000000,
+        legend pos=outer north east,
+        xlabel={$n = 6$ Lexicographic Index}, ylabel={Set Density},
+        extra x ticks/.expanded={\binomlist}, extra x tick labels/.expanded={\mlist},
+        extra x tick style={ticklabel pos=upper, grid=major, grid style={dashed, cyan},
+        tick style={draw=none}}]
+        \addplot[smooth, purple]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=\thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/exp6-sup3.txt};
+        \addlegendentry{Sets Unmarked after $n = 3$ Supersets}
+        \addplot[smooth, brown]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=\thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/exp6-sup4.txt};
+        \addlegendentry{Sets Unmarked after $n = 3, 4$ Supersets}
+        \addplot[smooth, black]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=\thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/exp6-sup5.txt};
+        \addlegendentry{Sets Unmarked after $n = 3, 4, 5$ Supersets}
+        \addplot[smooth, blue]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=\thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/N6-innull-qlog.txt};
+        \addlegendentry{Innullifiable Sets}
+    \end{axis}
+\end{tikzpicture}
+
+\caption{The density of unmarked (non-eliminated) $n = 6$ sets in a
+    target record of sets where $m \le 80$, plotted against
+    lexicographic index. First, an $n = 3$ precarious superset expansion
+    was done, and then an $n = 4$ expansion was done, and so on. These
+    are shown in comparison to the true innullifiable set density, the
+    desired outcome. Each step makes substantial progress in eliminating
+    nullifiable sets.}
+
+\label{fig:supelims6}
+\end{figure}
+
+To start, we perform Step \ref{step:one} of the ideal strategy outlined
+in Section 4.3. We do superset expansions of precarious sets of length
+3, 4, and 5, marking off the supersets in the target record. Figure
+\ref{fig:supelims6} shows the results of this. We can see that
+significant eliminations are made with each step.
+
+\subsubsection{Precarious Mutative Expansion}
+
+\begin{figure}
+\begin{tikzpicture}
+    \def\mlist{28, 40, 60}
+    \makebinomlist{6}{\mlist}
+    \begin{axis}[xmode=log, ymode=log, xmin=100000, xmax=200000000,
+        legend pos=outer north east,
+        xlabel={$n = 6$ Lexicographic Index}, ylabel={Set Density},
+        extra x ticks/.expanded={\binomlist}, extra x tick labels/.expanded={\mlist},
+        extra x tick style={ticklabel pos=upper, grid=major, grid style={dashed, cyan},
+        tick style={draw=none}}]
+        \addplot[smooth, black]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=\thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/exp6-sup5.txt};
+        \addlegendentry{after Superset Expansion}
+        \addplot[smooth, green]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=\thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/exp6-mut-40-60.txt};
+        \addlegendentry{after $n = 5, m \in [40, 60]$ Mutations}
+        \addplot[smooth, blue]
+        table[col sep=space, x expr=(\thisrowno{1} + \thisrowno{3} + 1) / 2,
+            y expr=\thisrowno{5} / (1 + \thisrowno{3} - \thisrowno{1})]
+            {data/N6-innull-qlog.txt};
+        \addlegendentry{Innullifiable Sets}
+    \end{axis}
+\end{tikzpicture}
+
+\caption{Now, a single mutative expansion of $n = 5$ sets with maxima
+    between 40 and 60 is performed. Note that unmarked set density drops
+    to nearly that of true innullifiable sets in the target region of
+    set maxima between 40 and 60.}
+
+\label{fig:mutelims6}
+\end{figure}
+
+After the superset expansions, we perform Step \ref{step:two} of the
+ideal strategy, mutating $n = 5$ precarious sets and marking them off in
+the target. To illustrate the effect of the choice of the source range,
+we choose the source range to be all those sets with maximum $m$ such
+that $40 \le m \le 60$. Figure \ref{fig:mutelims6} shows eliminations
+across the search space. However, in the range of $n = 6$ sets with
+maxima between $40$ and $60$, we see eliminations almost to the level of
+true innullifiable sets. This shows us that choosing the source range to
+be sets of the same maxima as the search space is optimal for
+eliminations.
+
+% \subsection{Very Large Set Sizes ($n = 7, 8$)}
+
+% TODO: now everything's rough, jagged. it seems to be purely based on
+% factorization of that max value, the known guaranteed value
+
+\subsection{Conclusions}
+
+At the beginning, we believed that innullifiable sets were uncommon, but
+now we can see that they are only uncommon for small enough set values.
+As we let sets take on larger and larger values, advancing through the
+lexicographic dictionary, innullifiable sets become very common, in fact
+asymptotically dominant. We have demonstrated this analytically for $n =
+3$, and with data for $n = 4$ and $n = 5$. There is no reason to believe
+this pattern doesn't continue for larger $n$. \textbf{Further analysis
+is in progress and will appear in later drafts of this paper.}
+
+On the other hand, while precarious sets might pop up earlier
+lexicographically than innullifiable sets, and might seem more common
+early on, they actually turn out to be quite rare in the high-index
+limit. So it's these precarious nullifiable sets that are actually the
+special and uncommon case.
+
+\subsection{Further Work}
+
+\subsubsection{Larger Cases}
+
+It'd be nice to see the minimum cases for larger innullifiable and
+precarious sets, where say $n = 9$. This would take an immense amount of
+both computing power and data storage for the algorithm we have,
+hopefully an obvious fact by now.
+
+\subsubsection{Removing the Integer-Restriction of Operation Results}
+
+There is one little snag in our definition of arithmetic expressions.
+We said that operation results have to be non-negative whole numbers to
+result in a valid arithmetic expression. Requiring them be non-negative
+doesn't make any difference to nullifiability as all the mset values are
+non-negative in the first place, and any negative value obtained from
+subtraction could be reversed to get the corresponding positive value.
+
+But there is potential for cases of nullifiable sets to slip through
+using a \textit{disallowed} division that evaluates to a non-whole
+number. In particular, expressions of the form $(a \div b + c) \times d$
+where $b | d$ would evaluate to an integer, despite using a possibly
+invalid division $a \div b$. The kicker is that the expression can't
+necessarily be rearranged to remove the bad division, so this integer
+result might be only obtainable through this way.
+
+I've not yet found an example of a nullifiable set that is only
+nullifiable by this means. If it turns out to exist, it would be good to
+be able to make some sort of correction to innullifiable and precarious
+set counts.
+
+The problem with removing this restriction is that if nullifiability or
+bisectability can rely on non-integer division, we'd have to consider
+contractions with non-integer elements. This effectively breaks the link
+that lets us find innullifiable and precarious sets expansively.
+
+\end{document}
